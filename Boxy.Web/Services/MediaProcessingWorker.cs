@@ -28,9 +28,10 @@ public class MediaProcessingWorker(
         while (!stoppingToken.IsCancellationRequested)
         {
             int id;
+            bool packageOnly;
             try
             {
-                id = await queue.ReadNextAsync(stoppingToken);
+                (id, packageOnly) = await queue.ReadNextAsync(stoppingToken);
             }
             catch (OperationCanceledException)
             {
@@ -39,7 +40,14 @@ public class MediaProcessingWorker(
 
             try
             {
-                await ProcessAsync(id, stoppingToken);
+                if (packageOnly)
+                {
+                    await PackageMissingHlsAsync(id, stoppingToken);
+                }
+                else
+                {
+                    await ProcessAsync(id, stoppingToken);
+                }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -123,6 +131,30 @@ public class MediaProcessingWorker(
         if (heal.Count > 0)
         {
             logger.LogInformation("Queued {Count} video(s) whose files don't match their conversion profile", heal.Count);
+        }
+
+        // Shares converted before HLS packaging existed, or while it was switched off, have no package
+        // and would only get one on their next conversion. Until then Safari and iOS play them
+        // progressive, which is the pipeline that wedges. Drop-offs are left out: nothing plays a box
+        // file as HLS, so packaging them would double their converted disk for nobody.
+        if ((await videoSettings.GetEffectiveAsync(ct)).EnableHls)
+        {
+            var unpackaged = await db.MediaItems
+                .Where(m => m.Status == MediaStatus.Ready && m.ErrorMessage == null && m.BucketId == null
+                            && m.WebCodec == "h264" && m.HlsCodecs == null)
+                .Select(m => m.Id)
+                .ToListAsync(ct);
+
+            unpackaged = unpackaged.Except(heal).ToList();
+            foreach (var id in unpackaged)
+            {
+                queue.EnqueuePackaging(id);
+            }
+
+            if (unpackaged.Count > 0)
+            {
+                logger.LogInformation("Queued {Count} video(s) that have no HLS package yet", unpackaged.Count);
+            }
         }
     }
 
@@ -655,6 +687,59 @@ public class MediaProcessingWorker(
 
         item.HlsHqCodecs = await PackageHlsVariantAsync(item, item.HqFileName, ConversionProfiles.HlsHqVariant,
             MediaProcessor.HqCodecSet, duration, ct);
+    }
+
+    /// <summary>
+    /// Adds the HLS package to a video that is otherwise done, without running the conversion again: the
+    /// renditions and what the item records about them stay exactly as they are. A video that won't
+    /// package gets the same tombstone as a failed heal, so the startup scan asks once and not on every
+    /// boot.
+    /// </summary>
+    private async Task PackageMissingHlsAsync(int id, CancellationToken ct)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var item = await db.MediaItems.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, ct);
+
+        // The row as it is now decides, not as the scan saw it. A replaced file or a Convert again has a
+        // run of its own queued and packages there; packaging here as well would put the old lane's
+        // bytes under the new profile's names, which a dedup twin may be serving.
+        if (item is not { Status: MediaStatus.Ready, ErrorMessage: null, BucketId: null, WebCodec: "h264", HlsCodecs: null }
+            || ConversionProfiles.NeedsReprocessing(new ConversionProfiles.RenditionState(item.Profile, item.ContentHash,
+                item.Extension, item.VideoCodec, item.WebFileName, item.WebCodec, item.HqFileName))
+            || !(await videoSettings.GetEffectiveAsync(ct)).EnableHls)
+        {
+            return;
+        }
+
+        progress.Report(id, ConversionStage.Finishing);
+        await ProduceHlsAsync(item, item.DurationSeconds, ct);
+        var tombstone = item.HlsCodecs is null ? "Legacy heal skipped: Could not package for Safari" : null;
+
+        // Written only onto the row that was packaged. The file can have been replaced or the profile
+        // changed while ffmpeg ran, and those requests reset these columns for their own run.
+        var saved = await db.MediaItems
+            .Where(m => m.Id == id && m.ContentHash == item.ContentHash && m.Profile == item.Profile && m.HlsCodecs == null)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(m => m.HlsCodecs, item.HlsCodecs)
+                .SetProperty(m => m.HlsHqCodecs, item.HlsHqCodecs)
+                .SetProperty(m => m.HlsWebStem, item.HlsWebStem)
+                .SetProperty(m => m.ErrorMessage, tombstone), ct);
+
+        // The sweep every run ends with, against what the row claims now: it reclaims a package that was
+        // not saved after all or only half written, and what a twin deleted meanwhile left to this run
+        // (see MediaBlobs).
+        var claims = await db.MediaItems.AsNoTracking()
+            .Where(m => m.Id == id && m.ContentHash == item.ContentHash)
+            .Select(m => new { m.HlsWebStem, m.HlsHqCodecs })
+            .FirstOrDefaultAsync(ct);
+        await MediaBlobs.DeleteUnreferencedHlsAsync(db, storage, id, item.ContentHash, claims?.HlsWebStem,
+            claims?.HlsHqCodecs is not null, ct);
+
+        if (saved > 0 && tombstone is null)
+        {
+            logger.LogInformation("Packaged {Slug} as HLS: {Codecs}, hq {Hq}", item.Slug, item.HlsCodecs,
+                item.HlsHqCodecs ?? "none");
+        }
     }
 
     /// <summary>

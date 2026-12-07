@@ -9,12 +9,14 @@ namespace Boxy.Web.Services;
 /// Two lanes, because the worker is strictly serial (one ffmpeg at a time) and a backfill can be as
 /// long as the library: a fresh upload must never queue behind a re-encode of everything, or its share
 /// link 404s for hours. <see cref="Enqueue"/> is the fast lane; <see cref="EnqueueBackfill"/> is drained
-/// only when no upload is waiting.
+/// only when no upload is waiting. <see cref="EnqueuePackaging"/> comes after both, and is not a
+/// conversion at all.
 /// </summary>
 public class MediaProcessingQueue
 {
     private readonly ConcurrentQueue<int> uploads = new();
     private readonly ConcurrentQueue<int> backfill = new();
+    private readonly ConcurrentQueue<int> packaging = new();
 
     // One permit per queued item, whichever lane it went into: the reader blocks until there is
     // genuinely something to do, then picks the lane itself.
@@ -28,9 +30,9 @@ public class MediaProcessingQueue
     // the latter. A count (not a flag) so two requests for one item both clear correctly.
     private readonly ConcurrentDictionary<int, int> pending = new();
 
-    /// <summary>How many items are waiting across both lanes right now (the one being worked on has already
+    /// <summary>How many items are waiting across the lanes right now (the one being worked on has already
     /// been dequeued, so it is not counted). For a "still N queued" note when a conversion starts.</summary>
-    public int Depth => uploads.Count + backfill.Count;
+    public int Depth => uploads.Count + backfill.Count + packaging.Count;
 
     /// <summary>A just-uploaded item someone is waiting on. Jumps the backfill.</summary>
     public void Enqueue(int mediaItemId)
@@ -46,6 +48,16 @@ public class MediaProcessingQueue
     {
         pending.AddOrUpdate(mediaItemId, 1, (_, count) => count + 1);
         backfill.Enqueue(mediaItemId);
+        waiting.Release();
+    }
+
+    /// <summary>A finished share that only lacks its HLS package. A lane of its own rather than a flag on
+    /// the item, so the job keeps its meaning whatever else gets queued for the same id: the worker adds
+    /// the package or does nothing, and never runs a conversion for it.</summary>
+    public void EnqueuePackaging(int mediaItemId)
+    {
+        pending.AddOrUpdate(mediaItemId, 1, (_, count) => count + 1);
+        packaging.Enqueue(mediaItemId);
         waiting.Release();
     }
 
@@ -88,8 +100,9 @@ public class MediaProcessingQueue
         }
     }
 
-    /// <summary>The next item to process, uploads first. Waits until one is available.</summary>
-    public async ValueTask<int> ReadNextAsync(CancellationToken ct)
+    /// <summary>The next item to process, uploads first, and whether it came from the packaging lane.
+    /// Waits until one is available.</summary>
+    public async ValueTask<(int Id, bool PackageOnly)> ReadNextAsync(CancellationToken ct)
     {
         while (true)
         {
@@ -97,7 +110,13 @@ public class MediaProcessingQueue
             if (uploads.TryDequeue(out var id) || backfill.TryDequeue(out id))
             {
                 active = id;
-                return id;
+                return (id, false);
+            }
+
+            if (packaging.TryDequeue(out id))
+            {
+                active = id;
+                return (id, true);
             }
         }
     }

@@ -35,14 +35,17 @@ public class MediaProcessingQueueTests
     public async Task Both_lanes_drain_and_stop_being_pending_once_read()
     {
         var queue = new MediaProcessingQueue();
-        queue.Enqueue(1);
+        queue.EnqueuePackaging(3);
         queue.EnqueueBackfill(2);
+        queue.Enqueue(1);
 
-        // Uploads drain before backfill.
+        // Uploads drain before backfill, and packaging goes last and says what it is.
         var first = await queue.ReadNextAsync(CancellationToken.None);
         var second = await queue.ReadNextAsync(CancellationToken.None);
-        Assert.AreEqual(1, first);
-        Assert.AreEqual(2, second);
+        var third = await queue.ReadNextAsync(CancellationToken.None);
+        Assert.AreEqual((1, false), first);
+        Assert.AreEqual((2, false), second);
+        Assert.AreEqual((3, true), third);
 
         // Reading does not settle pending - the worker owns that via Done when it finishes.
         Assert.IsTrue(queue.IsPending(1));
