@@ -279,6 +279,32 @@
             recover();
         });
 
+        // A load that dies before the metadata arrives fails the <source> it was trying, not the video.
+        // Once the last one has failed the element is left without a source: no error event up here, and
+        // nothing for the watchdog below to see because nothing is playing. Play then stays dead until
+        // the page is refreshed, over what may have been a network hiccup while the page opened (the
+        // metadata is fetched right then). So run the list again a few times, spaced out, before
+        // concluding that this browser really can't play any of them.
+        var lastSource = media.querySelector('source:last-of-type');
+        var sourceRetries = 0;
+        if (lastSource) {
+            lastSource.addEventListener('error', function () {
+                if (sourceRetries >= 3) {
+                    showNoCodec();
+                    return;
+                }
+
+                sourceRetries++;
+                setTimeout(function () {
+                    // 3 = NETWORK_NO_SOURCE. Anything else means another recovery already got it going.
+                    if (media.networkState === 3) reload();
+                }, sourceRetries * 2000);
+            });
+            media.addEventListener('loadedmetadata', function () {
+                sourceRetries = 0;
+            });
+        }
+
         // The silent failure mode: no error event, the pipeline just stops making progress. It matters
         // most on Safari, which often fires NO error for a dead HLS segment or a killed range request -
         // playback just stops. But "no progress" alone is not death: on a slow connection the clock
