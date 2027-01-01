@@ -11,16 +11,11 @@
 
 # Boxy
 
-Boxy shares video and files from your own server. Upload something, get a link, and whoever opens it can watch it in the browser or download the original. It also works the other way: hand out a box link and people send their files to you.
+Boxy shares video and files from your own server. Upload something, get a link, and whoever opens it can watch it in the browser or download the original. It also works the other way: send someone a box link and their files land with you. They don't need an account.
 
-Ever asked friends for the good photos from a trip and got sad, compressed thumbnails out of the group chat instead? Hand them a Boxy link and the real originals land straight with you. Or just need to fling a file at someone? Drop it in, grab the link, done.
+Ever asked friends for the good photos from a trip and got sad, compressed thumbnails out of the group chat instead? Hand them a Boxy link and you get the originals.
 
-No "sign up to download", no mystery expiry, no third party rifling through your stuff. It's **self-hosted and open source**: your files, your server, your rules.
-
-- **Share** a file: upload it, get a link, send it to anyone.
-- **Receive** files: hand out a box link and people upload straight to you, no account needed.
-
-A free, self-hosted alternative to Vimeo and WeTransfer, with a cat. 🐱
+It's a free, self-hosted alternative to Vimeo and WeTransfer, with a cat. 🐱
 
 ## Screenshots
 
@@ -51,27 +46,21 @@ services:
       - ./data:/data
 ```
 
-Save this as `docker-compose.yml`, set a strong `Admin__Password`, then `docker compose up -d` and sign in at `http://localhost:3895`. That's it.
+Save this as `docker-compose.yml`, set a strong `Admin__Password`, run `docker compose up -d` and sign in at `http://localhost:3895`.
 
 ## What's in the box
 
-- **Big files, no sweat.** Multi-gigabyte videos upload in chunks, so a flaky connection picks up where it left off instead of starting over.
-- **Full quality, always.** Your originals are kept exactly as sent. Nothing gets quietly re-compressed behind your back.
-- **No account for the other side.** People can send files to you, or grab files from you, without signing up for anything.
-- **See who sent what.** Files that land in a box are tagged by uploader and show their size, dimensions and date, so a shared box stays readable instead of a heap of identical DSC_0001.jpg.
-- **Plays anywhere.** Awkward video formats get converted once so they just play in the browser. No plugins, no "please download VLC".
-- **Speaks their language.** The pages visitors see are in English or Dutch, following their browser.
-- **Yours to keep.** Self-hosted and open source. Files live on your server for as long as you like, and go through nobody else.
+- **Video that plays.** Formats a browser can't handle are converted once. Devices that play H.265 get the H.265 version, Safari and iPhones get HLS, everything else gets H.264.
+- **Originals stay as they are.** Conversion makes an extra copy. A download is always the file you uploaded.
+- **Big files.** Uploads go in chunks and pick up where they left off when the connection drops.
+- **Boxes to receive files.** You see who sent what, and you can let everyone in a box see each other's files.
+- **Control per share.** A password, a download limit, your own link, and a log of who viewed it and from where.
+- **Accounts.** Let others in with their own shares and boxes, a storage limit and automatic deletion.
+- **Notifications.** An email or a webhook when something lands in a box.
+- **English and Dutch.** Visitor pages follow the browser's language. The admin is in English.
+- **An API.** Upload from a script or an agent with a key from your account page. Your own instance explains how at `/api`.
 
-And the handy extras: password-protected and expiring links, per-user accounts with storage limits, email or webhook alerts when files land, and S3 / Azure storage for when local disk runs out.
-
-## Light and fast
-
-No database server, no Redis, no message queue, no cloud account. Boxy is one process and one SQLite file, with FFmpeg bundled in.
-
-The whole front end is Bootstrap plus about 95 KB of plain, hand-written JavaScript. No React, no SPA, no build step, so pages just load and there's very little to go wrong. Video is played by the browser itself: a plain MP4, or HLS in Safari and on iPhones. There is no media server in the middle. Uploads are chunked and resumable, downloads are range-served, and identical files are only ever stored once.
-
-Perfectly happy on a small, cheap VPS.
+Boxy is one process and one SQLite file, with FFmpeg in the image. Files go on local disk, S3 or Azure, and identical files are stored once. The front end is Bootstrap plus about 95 KB of plain JavaScript, and the browser's own player plays the video. A small VPS is enough, though converting long videos takes a while there.
 
 ## Installation
 
@@ -114,17 +103,18 @@ dotnet test
 
 ## Configuration
 
-Settings come from environment variables (or `appsettings.json`). Defaults are sensible, so you mainly need an admin password. Nested keys use a double underscore, like `Admin__Password`. Put a reverse proxy in front of port `3895` and set `PublicBaseUrl` so links and previews are absolute.
+Settings come from environment variables (or `appsettings.json`). Defaults are sensible, so you mainly need an admin password. Nested keys use a double underscore, like `Admin__Password`.
 
 | Variable | Description | Default |
 |---|---|---|
 | `Admin__Password` | Password for the first-run admin account, created on first launch. Login is disabled while empty. | *(empty)* |
 | `Admin__Email` | Email the first-run admin signs in with (accounts log in by username or email). | `admin` |
 | `Admin__Username` | Optional handle the first-run admin can sign in with, alongside the email. | *(empty)* |
-| `PublicBaseUrl` | Base URL for share links and previews. Empty uses the request host. | *(empty)* |
+| `PublicBaseUrl` | The address people visit, like `https://share.example.com`. Needed behind a proxy, otherwise links start with `http`. | *(empty)* |
 | `ConnectionStrings__DefaultConnection` | SQLite connection string. | `Data Source=/data/boxy.db` |
 | `StoragePath` | Where uploaded files are stored (and always the local scratch area, whatever the backend). | `/data/storage` |
 | `Storage__Provider` | Where finished content lives: `filesystem`, `s3`, or `azure`. | `filesystem` |
+| `Storage__MinFreeDiskMb` | Uploads stop when less than this is free on the disk. `0` turns it off. | `2048` |
 | `Email__Provider` | Drop-off email notifications: `none` or `smtp`. | `none` |
 | `PUID` / `PGID` | Host user/group to run as, for volume ownership. | `888` |
 
@@ -132,14 +122,27 @@ On first launch Boxy creates the admin account from `Admin__Password` and adopts
 
 The `/data` volume holds the SQLite database and uploaded files, so back it up.
 
+### Reverse proxy
+
+Put your proxy in front of port `3895` and set `PublicBaseUrl` to the https address. For nginx, Nginx Proxy Manager or NPMplus, these lines matter for uploads:
+
+```nginx
+client_max_body_size 0;
+proxy_request_buffering off;
+proxy_http_version 1.1;
+client_body_buffer_size 16m;
+```
+
+**Settings → Server** has the full example, the WAF paths to exclude and a test that checks whether uploads get through.
+
 ### Storage backends
 
 By default content is stored on the local disk under `StoragePath`. To keep it in object storage instead, set `Storage__Provider` and the matching keys. Uploads, chunk staging, and ffmpeg still use local scratch (under `StoragePath`); only finished content is sent to the backend, and byte-range playback is streamed back through the app.
 
-- **S3 (or any S3-compatible service - MinIO, R2, Backblaze):** `Storage__Provider=s3`, `Storage__S3__Bucket`, `Storage__S3__AccessKey`, `Storage__S3__SecretKey`, `Storage__S3__Region`. For a non-AWS endpoint also set `Storage__S3__ServiceUrl` (and keep `Storage__S3__ForcePathStyle=true`).
+- **S3, or anything compatible like MinIO, R2 or Backblaze:** `Storage__Provider=s3`, `Storage__S3__Bucket`, `Storage__S3__AccessKey`, `Storage__S3__SecretKey`, `Storage__S3__Region`. For a non-AWS endpoint also set `Storage__S3__ServiceUrl` (and keep `Storage__S3__ForcePathStyle=true`).
 - **Azure Blob Storage:** `Storage__Provider=azure`, `Storage__Azure__ConnectionString`, `Storage__Azure__Container`.
 
-The bucket/container is created on startup if it doesn't exist. `docker-compose.dev.yml` brings up MinIO, Azurite, and MailCatcher for trying these locally.
+The bucket or container is created on startup if it doesn't exist. Switching later doesn't move existing files. `docker-compose.dev.yml` brings up MinIO, Azurite, and MailCatcher for trying these locally.
 
 ### Email notifications
 
@@ -147,11 +150,11 @@ Box owners can opt in (per box) to an email when files are dropped in, and owner
 
 ### Video quality
 
-Videos that browsers can't play as-is are re-encoded once. Configure that in the app under **Settings → Video**: quality (CRF), max resolution, encoding speed, and a bitrate ceiling. These are edited in-app only; sensible built-in defaults apply until you save your own. Changes apply to videos uploaded from then on — your originals are never touched and anything already processed keeps the version it has.
+Under **Settings → Video** you choose what happens to new videos, and the quality, resolution, speed and bitrate for the ones that get converted. Originals never change, and videos that were already converted keep their version until you pick Convert again.
 
-The FFmpeg binary paths (`Ffmpeg__FfmpegPath`, `Ffmpeg__FfprobePath`) stay environment-only by design and are not editable in the app.
+An Intel GPU makes converting a lot faster. Pass `/dev/dri` to the container (there's an example in [docker-compose.yml](docker-compose.yml)) and choose Hardware as the encoder.
 
-Storage, by contrast, is configured only via environment (see above): switching backend needs a migration of existing content, so it isn't a runtime toggle.
+The FFmpeg binary paths (`Ffmpeg__FfmpegPath`, `Ffmpeg__FfprobePath`) can only be set through the environment.
 
 ## Built With
 
