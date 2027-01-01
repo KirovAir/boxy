@@ -11,7 +11,7 @@
 
 # Boxy
 
-Boxy is a friendly little file service you host yourself. Send files to people, and just as easily get files from them, all at full quality.
+Boxy shares video and files from your own server. Upload something, get a link, and whoever opens it can watch it in the browser or download the original. It also works the other way: hand out a box link and people send their files to you.
 
 Ever asked friends for the good photos from a trip and got sad, compressed thumbnails out of the group chat instead? Hand them a Boxy link and the real originals land straight with you. Or just need to fling a file at someone? Drop it in, grab the link, done.
 
@@ -20,7 +20,7 @@ No "sign up to download", no mystery expiry, no third party rifling through your
 - **Share** a file: upload it, get a link, send it to anyone.
 - **Receive** files: hand out a box link and people upload straight to you, no account needed.
 
-A little bit similar to WeTransfer but our mascot is a cat. 🐱
+A free, self-hosted alternative to Vimeo and WeTransfer, with a cat. 🐱
 
 ## Screenshots
 
@@ -30,7 +30,7 @@ A little bit similar to WeTransfer but our mascot is a cat. 🐱
   <a href="docs/screenshots/upload-page.png"><img src="docs/screenshots/upload-page.png" alt="Drop-off page" height="200"/></a>
   <a href="docs/screenshots/stats.png"><img src="docs/screenshots/stats.png" alt="Statistics" height="200"/></a>
 </p>
-<p align="center"><sub>Dashboard · watch or download a share · the drop-off page · statistics. Click any to enlarge.</sub></p>
+<p align="center"><sub>Your shares, a shared video, a box and the statistics. Click any to enlarge.</sub></p>
 
 ## Quick Start
 
@@ -60,6 +60,7 @@ Save this as `docker-compose.yml`, set a strong `Admin__Password`, then `docker 
 - **No account for the other side.** People can send files to you, or grab files from you, without signing up for anything.
 - **See who sent what.** Files that land in a box are tagged by uploader and show their size, dimensions and date, so a shared box stays readable instead of a heap of identical DSC_0001.jpg.
 - **Plays anywhere.** Awkward video formats get converted once so they just play in the browser. No plugins, no "please download VLC".
+- **Speaks their language.** The pages visitors see are in English or Dutch, following their browser.
 - **Yours to keep.** Self-hosted and open source. Files live on your server for as long as you like, and go through nobody else.
 
 And the handy extras: password-protected and expiring links, per-user accounts with storage limits, email or webhook alerts when files land, and S3 / Azure storage for when local disk runs out.
@@ -68,7 +69,7 @@ And the handy extras: password-protected and expiring links, per-user accounts w
 
 No database server, no Redis, no message queue, no cloud account. Boxy is one process and one SQLite file, with FFmpeg bundled in.
 
-The whole front end is Bootstrap plus about 38 KB of hand-written JavaScript. No React, no SPA, no build step, so pages just load and there's very little to go wrong. Video is served as a plain progressive MP4 and played by the browser itself, so seeking works with no media server or HLS in the middle. Uploads are chunked and resumable, downloads are range-served, and identical files are only ever stored once.
+The whole front end is Bootstrap plus about 95 KB of plain, hand-written JavaScript. No React, no SPA, no build step, so pages just load and there's very little to go wrong. Video is played by the browser itself: a plain MP4, or HLS in Safari and on iPhones. There is no media server in the middle. Uploads are chunked and resumable, downloads are range-served, and identical files are only ever stored once.
 
 Perfectly happy on a small, cheap VPS.
 

@@ -32,6 +32,7 @@ image, redistributes — the following third-party components under their own li
 ## Vendored front-end assets (`Boxy.Web/wwwroot/lib`)
 
 - **Bootstrap** — MIT — <https://github.com/twbs/bootstrap/blob/main/LICENSE>
+- **Mona Sans** (GitHub), OFL-1.1, <https://github.com/github/mona-sans/blob/main/LICENSE>
 - **Bootstrap Icons** — MIT — <https://github.com/twbs/icons/blob/main/LICENSE>
 
 Full license text for each component is available at the links above.
