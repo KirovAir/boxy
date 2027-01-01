@@ -1,64 +1,43 @@
 #!/bin/bash
-#
-# Regenerate every raster the app ships from the brand masters.
-#   - Wordmark comes from the SVG in docs/brand/svg (its "b" needs a punched hole).
-#   - Mascots and the cat-head icon come from the faithful raster cutouts in
-#     docs/brand/raster (the original art, kept exact, no vector redraw).
-#
-# Run this whenever a master changes; commit the resulting PNGs.
-#
-# Requires: an SVG->PNG renderer + ImageMagick 7 + pngquant.
-#   Renderer: cairosvg (`pip install cairosvg`) or librsvg (RSVG=rsvg-convert).
-#   Override: CAIROSVG=/path/to/cairosvg docs/brand/tools/export.sh
-#
+# Renders everything the app ships in wwwroot/img from the masters in docs/brand.
+# Needs: brew install librsvg imagemagick pngquant
 set -euo pipefail
-cd "$(dirname "$0")/../../.."           # repo root
+cd "$(dirname "$0")/../../.."
 SVG=docs/brand/svg
-RAS=docs/brand/raster
+CAT=docs/brand/mascot
 OUT=Boxy.Web/wwwroot/img
-CREAM='#F3EAD8'
-# Head crop box within the sitting cutout (source coords, 1254x813): x,y,w,h + square pad
-HEAD_CROP="556x442+350+153"; HEAD_SQUARE="624x624"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-CAIROSVG="${CAIROSVG:-cairosvg}"; RSVG="${RSVG:-}"
 
-render() { # svg out width
-  if [ -n "$RSVG" ]; then "$RSVG" -w "$3" "$1" -o "$2"; else "$CAIROSVG" "$1" -o "$2" --output-width "$3"; fi
+cp "$SVG"/boxy-{mark,logo,logo-on-dark,logo-mono}.svg "$OUT/"
+
+# Background out by flood fill, not by colour, so the white in the eyes stays. Extra seeds are for
+# white areas the outline closes off (between the legs and the tail). Eroding takes the pale rim off.
+cut() { # in out width seeds...
+  local in=$1 out=$2 w=$3; shift 3
+  local draw=(-draw "alpha 0,0 floodfill")
+  for s in "$@"; do draw+=(-draw "alpha $s floodfill"); done
+  magick "$in" -alpha set -fuzz 12% -fill none "${draw[@]}" \
+    -channel A -morphology Erode Disk:1.5 +channel -trim +repage -resize "${w}x" "$out"
 }
-svg_h() { render "$1" "$TMP/r.png" 2600; magick "$TMP/r.png" -trim +repage -resize "x${3}" "$2"; }   # SVG, fit height
-ras_w() { magick "$1" -trim +repage -resize "${3}x" "$2"; }                                          # raster, fit width
-head_icon() { magick "$RAS/boxy-mascot-sitting.png" -crop "$HEAD_CROP" +repage \
-                -background none -gravity center -extent "$HEAD_SQUARE" -resize "${2}x${2}" "$1"; }
+cut "$CAT/sitting.png"  "$OUT/boxy-cat-sitting.png" 360 455,735 490,829
+cut "$CAT/chasing.png"  "$OUT/boxy-cat-chasing.png" 800 380,800 560,920
 
-echo "wordmark (cube SVG, punched b-hole)"
-svg_h "$SVG/boxy-logo.svg"         "$OUT/boxy-logo.png"       300   # navy, on light
-svg_h "$SVG/boxy-logo-on-dark.svg" "$OUT/boxy-logo-light.png" 300   # white, on dark
+# The peeking cat's eye highlights are drawn by the page, so they can move.
+magick "$CAT/peeking.png" -fill '#151B26' -draw "circle 371,575 371,591" -draw "circle 593,619 593,635" "$TMP/peek.png"
+cut "$TMP/peek.png" "$OUT/boxy-cat-peeking.png" 560
 
-echo "mascots (faithful raster)"
-ras_w "$RAS/boxy-mascot-sitting.png" "$OUT/boxy-cat.png"      492
-ras_w "$RAS/boxy-mascot-sitting.png" "$OUT/boxy-cat-sm.png"   262
-ras_w "$RAS/boxy-mascot-playing.png" "$OUT/boxy-chase.png"    560
-ras_w "$RAS/boxy-mascot-playing.png" "$OUT/boxy-chase-sm.png" 192
+rsvg-convert -w 180 "$SVG/boxy-app-icon.svg" -o "$OUT/apple-touch-icon.png"
+rsvg-convert -w 96 "$SVG/boxy-mark.svg" -o "$OUT/favicon.png"
 
-echo "icons (cat head, raster)"
-head_icon "$OUT/apple-touch-icon.png" 180
-head_icon "$OUT/favicon.png"          96
+magick "$CAT/sitting.png" -alpha set -fuzz 12% -fill none -draw "alpha 0,0 floodfill" -draw "alpha 455,735 floodfill" \
+  -draw "alpha 490,829 floodfill" -channel A -morphology Erode Disk:1.5 +channel -trim +repage docs/logo.png
 
-echo "README logo (sitting cat, raster)"
-ras_w "$RAS/boxy-mascot-sitting.png" docs/logo.png 492
-
-echo "OG card (raster cat + cube wordmark on cream)"
-magick "$RAS/boxy-mascot-sitting.png" -trim +repage -resize x330 "$TMP/og-cat.png"
-svg_h "$SVG/boxy-logo.svg" "$TMP/og-wm.png" 92
-magick -size 1200x630 "xc:$CREAM" \
-  "$TMP/og-cat.png" -gravity North -geometry +0+70  -composite \
-  "$TMP/og-wm.png"  -gravity North -geometry +0+452 -composite \
+rsvg-convert -h 150 "$SVG/boxy-logo.svg" -o "$TMP/logo.png"
+magick -size 1200x630 xc:white \
+  "$TMP/logo.png" -gravity West -geometry +80+0 -composite \
+  \( "$OUT/boxy-cat-chasing.png" -resize 500x \) -gravity East -geometry +50+0 -composite \
   "$OUT/og-default.png"
 
-echo "optimize"
-for f in "$OUT"/boxy-logo.png "$OUT"/boxy-logo-light.png "$OUT"/boxy-cat.png "$OUT"/boxy-cat-sm.png \
-         "$OUT"/boxy-chase.png "$OUT"/boxy-chase-sm.png "$OUT"/apple-touch-icon.png "$OUT"/favicon.png \
-         "$OUT"/og-default.png docs/logo.png; do
-  pngquant --quality=90-100 --skip-if-larger --force --ext .png "$f" 2>/dev/null || true
+for f in "$OUT"/*.png; do
+  pngquant --quality=85-100 --skip-if-larger --force --ext .png "$f" || true
 done
-echo "done."
