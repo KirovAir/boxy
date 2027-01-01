@@ -10,9 +10,7 @@
 <div class="auth">
     <div class="auth__brand">
         <img src="/img/boxy-logo-mono.svg" alt="Boxy" class="brand-logo align-self-start" asp-append-version="true"/>
-        <div class="auth__cat" aria-hidden="true">
-            <partial name="_PeekingCat"/>
-        </div>
+        <img src="/img/boxy-files.svg" alt="" class="auth__art" asp-append-version="true"/>
     </div>
     <main class="auth__form">
         <h1 class="mb-4">@ViewData["Heading"]</h1>
@@ -23,6 +21,5 @@
         @RenderBody()
     </main>
 </div>
-<script src="/js/cat.js" asp-append-version="true"></script>
 </body>
 </html>

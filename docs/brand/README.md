@@ -5,8 +5,8 @@ Masters live here, the app ships what `tools/export.sh` renders from them into `
 
 | Folder | What |
 |---|---|
-| `svg/` | The mark (a box whose flaps are cat ears), the wordmark on light, on dark and in one colour, and the app icon |
-| `mascot/` | The cat: sitting (empty lists, README), chasing (not found, link preview), peeking (sign in and the upload box, its eyes are drawn by the page) |
+| `svg/` | The mark (a box whose flaps are cat ears), the wordmark on light, on dark and in one colour, the app icon, and the box of files on the sign-in page and the upload area |
+| `mascot/` | The cat: sitting (empty lists, README), chasing (not found, link preview). Small moments only, the product is the files |
 | `concepts/` | The sketches the mark was picked from |
 | `v1/` | The previous brand, kept for reference |
 

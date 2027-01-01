@@ -8,7 +8,7 @@ CAT=docs/brand/mascot
 OUT=Boxy.Web/wwwroot/img
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 
-cp "$SVG"/boxy-{mark,logo,logo-on-dark,logo-mono}.svg "$OUT/"
+cp "$SVG"/boxy-{mark,logo,logo-on-dark,logo-mono,files}.svg "$OUT/"
 
 # Background out by flood fill, not by colour, so the white in the eyes stays. Extra seeds are for
 # white areas the outline closes off (between the legs and the tail). Eroding takes the pale rim off.
@@ -21,10 +21,6 @@ cut() { # in out width seeds...
 }
 cut "$CAT/sitting.png"  "$OUT/boxy-cat-sitting.png" 360 455,735 490,829
 cut "$CAT/chasing.png"  "$OUT/boxy-cat-chasing.png" 800 380,800 560,920
-
-# The peeking cat's eye highlights are drawn by the page, so they can move.
-magick "$CAT/peeking.png" -fill '#151B26' -draw "circle 371,575 371,591" -draw "circle 593,619 593,635" "$TMP/peek.png"
-cut "$TMP/peek.png" "$OUT/boxy-cat-peeking.png" 560
 
 rsvg-convert -w 180 "$SVG/boxy-app-icon.svg" -o "$OUT/apple-touch-icon.png"
 rsvg-convert -w 96 "$SVG/boxy-mark.svg" -o "$OUT/favicon.png"

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 470">
+  <!-- photo -->
+  <g transform="rotate(-11 130 170)">
+    <rect x="52" y="82" width="160" height="200" rx="16" fill="#fff" stroke="#efdcba" stroke-width="4"/>
+    <clipPath id="p"><rect x="64" y="94" width="136" height="150" rx="8"/></clipPath>
+    <g clip-path="url(#p)">
+      <rect x="64" y="94" width="136" height="150" fill="#9fd3d6"/>
+      <circle cx="164" cy="128" r="15" fill="#fff5e3"/>
+      <path d="M50 250L108 160L150 220L172 190L214 250Z" fill="#245a63"/>
+    </g>
+  </g>
+  <!-- document -->
+  <g transform="rotate(10 440 170)">
+    <path d="M368 98a16 16 0 0 1 16-16h86l46 46v170H368Z" fill="#fff" stroke="#efdcba" stroke-width="4"/>
+    <path d="M470 82l46 46h-34a12 12 0 0 1-12-12Z" fill="#efdcba"/>
+    <path d="M392 154h98M392 180h98M392 206h66" stroke="#dcc79f" stroke-width="10" stroke-linecap="round"/>
+  </g>
+  <!-- video -->
+  <rect x="112" y="40" width="336" height="250" rx="20" fill="#151b26"/>
+  <path d="M258 108a8 8 0 0 1 12-7l52 31a8 8 0 0 1 0 14l-52 31a8 8 0 0 1-12-7Z" fill="#ff9f0a"/>
+  <path d="M140 220h280" stroke="#465066" stroke-width="7" stroke-linecap="round"/>
+  <path d="M140 220h112" stroke="#ff9f0a" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="252" cy="220" r="10" fill="#fff"/>
+  <!-- the box -->
+  <path d="M30 196C30 180 48 174 59 185L124 250H436L501 185C512 174 530 180 530 196V426a30 30 0 0 1-30 30H60a30 30 0 0 1-30-30Z" fill="#ff9f0a"/>
+</svg>

@@ -589,122 +589,35 @@ summary {
     padding-bottom: .25rem;
 }
 
-/* ── The box: where files go in. Its two flaps are the cat's ears ────────── */
+/* ── Where files go in ───────────────────────────────────────────────────── */
 .dropzone {
     position: relative;
-    isolation: isolate; /* keeps the flaps behind the slab but above the page */
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem 2rem;
-    min-height: 9.5rem;
-    margin-top: 5rem;
-    padding: 1.75rem 2rem;
+    gap: 1.5rem;
+    padding: 1.5rem 2rem;
+    border: 2px dashed var(--mist-deep);
     border-radius: 20px;
-    background: var(--orange);
+    background: var(--paper);
     color: var(--ink);
     cursor: pointer;
+    transition: border-color .15s, background-color .15s;
     -webkit-tap-highlight-color: transparent;
 }
 
-/* Same slope as the ears in the logo. The lower 24px hide behind the slab's rounded corner. */
-.dropzone::before, .dropzone::after {
-    content: "";
-    position: absolute;
-    bottom: calc(100% - 24px);
-    z-index: -1;
-    width: 80px;
-    height: 76px;
-    background: inherit;
-    transition: transform .3s cubic-bezier(.3, 1.7, .5, 1);
+.dropzone:hover {
+    border-color: var(--orange);
 }
 
-.dropzone::before {
-    left: 0;
-    clip-path: path("M0 76V12C0 1 12 -4 20 4L66 52L80 76Z");
-    transform-origin: 0 100%;
-}
-
-.dropzone::after {
-    right: 0;
-    clip-path: path("M80 76V12C80 1 68 -4 60 4L14 52L0 76Z");
-    transform-origin: 100% 100%;
-}
-
-/* Peeks out over the edge, and comes up when there is something to see. The window it sits in cuts it off
-   where the box begins. */
-.dropzone__cat {
-    position: absolute;
-    right: 16%;
-    bottom: calc(100% - 1px);
-    width: 136px;
-    height: 140px;
-    overflow: hidden;
-    pointer-events: none;
-}
-
-.dropzone__cat .cat {
-    transform: translateY(36px);
-    transition: transform .4s cubic-bezier(.3, 1.5, .5, 1);
-}
-
-.dropzone:hover .dropzone__cat .cat {
-    transform: translateY(26px);
-}
-
-.dropzone.over .dropzone__cat .cat {
-    transform: translateY(4px);
-}
-
-@media (max-width: 575.98px) {
-    .dropzone__cat {
-        right: 24%;
-        width: 96px;
-        height: 100px;
-    }
-
-    .dropzone__cat .cat {
-        transform: translateY(27px);
-    }
-
-    .dropzone:hover .dropzone__cat .cat {
-        transform: translateY(20px);
-    }
-
-    .dropzone.over .dropzone__cat .cat {
-        transform: translateY(3px);
-    }
-}
-
-.dropzone--small .dropzone__cat {
-    display: none;
-}
-
-/* The ears perk up when you come near and fold open when you hold a file over the box */
-.dropzone:hover::before {
-    transform: rotate(-5deg);
-}
-
-.dropzone:hover::after {
-    transform: rotate(5deg);
-}
-
-.dropzone.over::before {
-    transform: rotate(-17deg) scaleY(1.1);
-}
-
-.dropzone.over::after {
-    transform: rotate(17deg) scaleY(1.1);
+.dropzone.over {
+    border-color: var(--orange);
+    border-style: solid;
+    background: var(--mist);
 }
 
 .dropzone:focus-within {
     outline: 3px solid var(--ink);
     outline-offset: 3px;
-}
-
-.dropzone.over {
-    background: #ffb13a;
 }
 
 .dropzone input[type=file] {
@@ -714,40 +627,71 @@ summary {
     opacity: 0;
 }
 
+.dropzone__art {
+    width: 124px;
+    transition: transform .25s cubic-bezier(.3, 1.5, .5, 1);
+}
+
+.dropzone.over .dropzone__art {
+    transform: scale(1.08);
+}
+
 .dropzone__title {
-    font-size: 1.6rem;
-    font-weight: 780;
-    font-stretch: 115%;
-    letter-spacing: -.03em;
+    flex: 1;
+    font-size: 1.5rem;
+    font-weight: 750;
+    font-stretch: 112%;
+    letter-spacing: -.025em;
     line-height: 1.15;
 }
 
 .dropzone__pick {
     padding: .7rem 1.25rem;
     border-radius: 10px;
-    background: var(--ink);
-    color: #fff;
-    font-weight: 600;
+    background: var(--orange);
+    font-weight: 650;
+    white-space: nowrap;
 }
 
-/* The public box page: the slab is the page */
+.dropzone:hover .dropzone__pick {
+    background: var(--orange-deep);
+}
+
+@media (max-width: 575.98px) {
+    .dropzone:not(.dropzone--small) {
+        flex-direction: column;
+        gap: 1rem;
+        padding: 1.75rem 1.25rem;
+        text-align: center;
+    }
+}
+
+/* The public box page, where this is all there is to do */
 .dropzone--tall {
     flex-direction: column;
     justify-content: center;
-    min-height: 18rem;
+    gap: 1.25rem;
+    padding: 2.75rem 1.5rem;
     text-align: center;
 }
 
-.dropzone--small {
-    min-height: 0;
-    margin-top: 0;
-    padding: 1.1rem 1.25rem;
-    border-radius: var(--radius);
-    background: var(--mist);
+.dropzone--tall .dropzone__art {
+    width: 220px;
 }
 
-.dropzone--small::before, .dropzone--small::after {
-    content: none;
+.dropzone--tall .dropzone__title, .dropzone:not(.dropzone--small) .dropzone__title {
+    flex-basis: auto;
+}
+
+.dropzone--small {
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.1rem 1.25rem;
+    border-radius: var(--radius);
+}
+
+.dropzone--small .dropzone__art {
+    display: none;
 }
 
 .dropzone--small .dropzone__title {
@@ -760,10 +704,6 @@ summary {
 .dropzone--small .dropzone__pick {
     padding: .45rem .8rem;
     font-size: .875rem;
-}
-
-.dropzone--small.over {
-    background: #ffe3b3;
 }
 
 .upload-option {
@@ -1362,42 +1302,8 @@ summary {
     background: #ffd68f;
 }
 
-.auth__cat {
-    position: absolute;
-    right: 1.5rem;
-    bottom: 0;
-    width: 104px;
-    line-height: 0;
-}
-
-.cat {
-    position: relative;
-    display: block;
-    line-height: 0;
-}
-
-.cat img {
-    width: 100%;
-}
-
-/* The highlight in each eye, centred on the pupil and pushed towards what it looks at. */
-.cat__eye {
-    --x: 0;
-    --y: .6;
-    position: absolute;
-    left: 30.9%;
-    top: 53.3%;
-    width: 3.9%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: #fff;
-    transform: translate(calc(-50% + var(--x) * 85%), calc(-50% + var(--y) * 165%));
-    transition: transform .12s ease-out;
-}
-
-.cat__eye + .cat__eye {
-    left: 65.2%;
-    top: 59%;
+.auth__art {
+    display: none;
 }
 
 .auth__form {
@@ -1420,19 +1326,16 @@ summary {
         padding: 2.75rem 3rem;
     }
 
-    .auth__cat {
-        right: 18%;
-        width: min(54%, 460px);
+    .auth__art {
+        display: block;
+        width: min(82%, 540px);
+        margin: auto;
     }
 }
 
 @media (max-width: 991.98px) {
     .auth {
         grid-template-rows: auto 1fr;
-    }
-
-    .auth__brand {
-        min-height: 9.5rem;
     }
 
     .auth__form {
@@ -1453,6 +1356,10 @@ summary {
 .drop-page {
     max-width: 44rem;
     padding-top: clamp(1.5rem, 6vh, 4rem);
+}
+
+.drop-page .dropzone {
+    margin-top: 1.5rem;
 }
 
 /* ── Share page: the file on brand ink ───────────────────────────────────── */
