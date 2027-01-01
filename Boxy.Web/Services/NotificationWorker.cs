@@ -109,13 +109,11 @@ public class NotificationWorker(
 
         if (db.ChangeTracker.HasChanges())
         {
-            // The owner may have pointed the webhook elsewhere while this was sending. That reset its mark, keep it.
-            var urlNow = await db.Buckets.Where(b => b.Id == boxId).Select(b => b.WebhookUrl).FirstOrDefaultAsync(ct);
-            if (urlNow != box.WebhookUrl)
-            {
-                db.Entry(box).Property(b => b.WebhookNotifiedAt).IsModified = false;
-            }
-
+            // The owner may have pointed the webhook elsewhere while this was sending. That reset its mark, so
+            // ours only counts for the address it was sent to.
+            await db.Buckets.Where(b => b.Id == boxId && b.WebhookUrl == box.WebhookUrl)
+                .ExecuteUpdateAsync(s => s.SetProperty(b => b.WebhookNotifiedAt, box.WebhookNotifiedAt), ct);
+            db.Entry(box).Property(b => b.WebhookNotifiedAt).IsModified = false;
             await db.SaveChangesAsync(ct);
         }
     }

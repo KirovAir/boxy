@@ -1,6 +1,6 @@
 @model ServerSetupViewModel
 @{
-    ViewData["Title"] = "Server setup";
+    ViewData["Title"] = "Server";
     ViewData["SettingsTab"] = "server";
     var header = new PageHeader { Title = "Settings" };
 
@@ -16,101 +16,90 @@
 
     var envCards = new Stat[]
     {
-        new("Max upload (regular users)", maxUpload, "Admins are never capped"),
-        new("Working volume free", free, Model.ScratchDir),
-        new("Reserve kept free", reserve, "Uploads stop before eating into it"),
-        new("Storage backend", Model.StorageProvider)
+        new("Max upload for users", maxUpload, "Admins have no limit"),
+        new("Free disk space", free, Model.ScratchDir),
+        new("Always kept free", reserve, "Uploads stop before this")
     };
 }
 <partial name="_PageHeader" model="header"/>
 <partial name="_SettingsNav"/>
 
-<h2>Environment</h2>
-<p class="lede">What this instance can take right now. Large RAW/lossless uploads lean on the
-    chunked uploader, the per-user cap, and free space on the working volume.</p>
+<h2>Capacity</h2>
 
 <partial name="_StatGrid" model="envCards"/>
 
 @if (lowCap)
 {
     <div class="alert alert-warning py-2 small">
-        The per-user upload cap is <strong>@maxUpload</strong>, which is below a typical 10&nbsp;GB RAW/lossless
-        file. Regular users (and anyone dropping into their box) will have larger files rejected before upload.
-        Set it to <span class="mono">0</span> (unlimited) or at least <span class="mono">10240</span> MB on the
-        <a href="/settings">Platform</a> tab. Your own admin uploads are never capped.
+        Users can upload files up to <strong>@maxUpload</strong>. Long or raw video is often bigger. Change it under <a href="/settings">General</a>.
     </div>
 }
 @if (tightDisk)
 {
     <div class="alert alert-warning py-2 small">
-        Only <strong>@free</strong> free on the working volume. Assembling an upload writes a second full copy
-        next to its staged chunks, so one 10&nbsp;GB upload needs roughly <strong>20&nbsp;GB</strong> free
-        (plus the @reserve reserve) while it finishes. Grow the volume, or expect large uploads to fail near
-        completion with an out-of-storage error.
+        Only <strong>@free</strong> free. While an upload is being finished it takes twice its size, so a 10&nbsp;GB file needs 20&nbsp;GB.
     </div>
 }
 
-<h2 class="mt-5">Reverse proxy</h2>
-<p class="lede">Boxy uploads in 16&nbsp;MB chunks, so any reasonable proxy handles them, but a
-    proxy that caps request bodies, or a WAF that buffers/blocks large POSTs, will still break uploads. Best
-    practice for the host that serves Boxy:</p>
+<h2 class="mt-5">Configuration</h2>
 
-<div class="card mb-2">
+<div class="card card--form">
     <div class="card-body">
-        <ul class="small mb-3">
-            <li><strong>Body size:</strong> allow large bodies. On nginx / Nginx&nbsp;Proxy&nbsp;Manager / NPMplus
-                that is <span class="mono">client_max_body_size</span> (NPMplus already defaults to
-                <span class="mono">0</span> = unlimited; plain nginx defaults to just <span class="mono">1m</span>
-                and must be raised). <span class="mono">0</span> means unlimited.</li>
-            <li><strong>Don't buffer:</strong> stream the body to Boxy with
-                <span class="mono">proxy_request_buffering off</span>, and set
-                <span class="mono">proxy_http_version 1.1</span> or chunked bodies get buffered anyway.
-                (NPMplus exposes this as the <em>Disable Request Buffering</em> toggle. Use the toggle
-                <em>or</em> the directive, not both, or nginx rejects the duplicate.)</li>
-            <li><strong>Upload speed on HTTP/2:</strong> if uploads crawl at a few&nbsp;MB/s through the proxy
-                but fly when you hit the container directly, raise
-                <span class="mono">client_body_buffer_size</span> to at least the 16&nbsp;MB chunk size. With
-                buffering off over HTTP/2 the tiny default (<span class="mono">16k</span>) becomes the upload
-                window: the browser sends a sliver, waits for the proxy to forward it, and repeats, stalling
-                even on a LAN. <span class="mono">client_body_buffer_size 16m</span> lets a whole chunk through
-                at once and usually restores full line speed (one real setup went from ~5 to ~45&nbsp;MB/s).</li>
-            <li><strong>WAF / CrowdSec:</strong> if you run a WAF (e.g. CrowdSec AppSec), it can force-buffer the
-                whole body and 403 large uploads, and may rate-ban the many chunk requests. Disable it for this
-                host, or whitelist the upload paths (<span class="mono">/api/u/*/chunk</span>,
-                <span class="mono">/u/*</span>).</li>
-            <li><strong>Timeouts</strong> are usually inactivity windows, not total-transfer caps, so they don't
-                cut off a steadily-flowing upload; raise them only for very slow links.</li>
-            <li><strong>HTTP/3 (QUIC):</strong> on by default in NPMplus, and it runs over UDP, which mobile and
-                cellular networks often throttle or mishandle. If uploads are smooth on Wi-Fi and desktop but
-                flaky on phones, disable HTTP/3 for this host (or globally) so it falls back to TCP.</li>
-            <li><strong>Visitor IPs:</strong> the share view log records the address the proxy reports. If every
-                view shows the proxy's own address (a Docker gateway like <span class="mono">172.17.0.1</span>),
-                the proxy isn't passing <span class="mono">X-Real-IP</span> /
-                <span class="mono">X-Forwarded-For</span>. A custom <span class="mono">location</span> block in
-                the Advanced config replaces the stock headers, so re-add them there.</li>
-        </ul>
-        <p class="small text-secondary mb-1">Example per-host nginx / NPMplus "Advanced" config:</p>
-        <pre class="mono small bg-body-secondary rounded p-3 mb-0" style="overflow:auto;">client_max_body_size 0;          # 0 = unlimited (NPMplus default). Or a value above your largest upload.
-proxy_request_buffering off;     # stream the body to Boxy instead of spooling it first
-proxy_http_version 1.1;          # required, else chunked bodies get buffered anyway
-client_body_buffer_size 16m;     # match the 16 MB chunk, else HTTP/2 uploads stall at a few MB/s
-client_body_timeout 600s;        # inactivity windows, raise only for slow/flaky mobile links
-proxy_send_timeout  600s;
-send_timeout        600s;
-proxy_set_header X-Real-IP $remote_addr;                    # who is actually visiting, for the view log
-proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;</pre>
+        <dl class="row mb-0 small">
+            <dt class="col-4 fw-normal text-secondary">Public address</dt>
+            <dd class="col-8 text-break">
+                @if (string.IsNullOrWhiteSpace(Model.PublicBaseUrl))
+                {
+                    <text>Not set. Links use the address you visit Boxy on, with http. Behind a proxy, set <span class="mono">PublicBaseUrl</span>.</text>
+                }
+                else
+                {
+                    @Model.PublicBaseUrl
+                }
+            </dd>
+            @foreach (var item in Model.StorageConfig)
+            {
+                <dt class="col-4 fw-normal text-secondary">@(item.Label == "Type" ? "Storage" : item.Label)</dt>
+                <dd class="col-8 text-break">@item.Value</dd>
+            }
+        </dl>
+        <div class="form-text mb-0">Set through environment variables, and read when Boxy starts.</div>
     </div>
 </div>
 
-<h2 class="mt-5">Upload self-test</h2>
-<p class="lede">Sends test uploads of increasing size straight through your reverse proxy to
-    confirm large bodies get through. 16&nbsp;MB is the size real uploads use, so passing it means uploads work;
-    the larger sizes are just a headroom check. Nothing is stored, the server only counts the bytes it received.
-    Run this from the same address your users do (through the proxy), not directly against the container.</p>
+<h2 class="mt-5">Reverse proxy</h2>
+
+<div class="card mb-2">
+    <div class="card-body">
+        <p class="small mb-2">For nginx, Nginx Proxy Manager or NPMplus (under Advanced):</p>
+        <pre class="mono small bg-body-secondary rounded p-3" style="overflow:auto;">client_max_body_size 0;          # no limit, plain nginx stops at 1 MB
+proxy_request_buffering off;     # pass uploads straight on
+proxy_http_version 1.1;          # needed for the line above
+client_body_buffer_size 16m;     # one upload chunk, the default makes HTTP/2 uploads slow
+client_body_timeout 600s;        # how long a slow phone may go quiet
+proxy_send_timeout 600s;
+send_timeout 600s;
+proxy_set_header Host $host;
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;</pre>
+        <ul class="small mb-0">
+            <li><strong>Links:</strong> set <span class="mono">PublicBaseUrl</span> to your https address. Without it, links and previews start with http.</li>
+            <li><strong>NPMplus:</strong> use either its <em>Disable Request Buffering</em> switch or the line above. With both, nginx won't start.</li>
+            <li><strong>Body size:</strong> the browser uploads in 16&nbsp;MB chunks. The API sends a file in one request, so there the limit has to fit the whole file.</li>
+            <li><strong>CrowdSec or another WAF:</strong> it can block or ban uploads because of the many requests. Exclude
+                <span class="mono">/api/u/*</span>, <span class="mono">/u/*</span>, <span class="mono">/dashboard/upload/*</span> and <span class="mono">/api/v1/files</span>.</li>
+            <li><strong>Uploads that only fail on phones:</strong> try turning off HTTP/3. Some mobile networks handle it badly.</li>
+            <li><strong>Every view has the same address:</strong> the proxy doesn't pass on the visitor's IP. A custom <span class="mono">location</span> block needs the three header lines too.</li>
+        </ul>
+    </div>
+</div>
+
+<h2 class="mt-5">Upload test</h2>
+<p class="lede">Open this page through your proxy, then run it. It sends 16, 50 and 100&nbsp;MB and stores nothing.</p>
 
 <div class="card">
     <div class="card-body">
-        <button type="button" id="selftestBtn" class="btn btn-light btn-sm">Run upload path test</button>
+        <button type="button" id="selftestBtn" class="btn btn-light btn-sm">Run test</button>
         <div id="selftestResult" class="alert py-2 small mt-2 mb-0 d-none"></div>
     </div>
 </div>

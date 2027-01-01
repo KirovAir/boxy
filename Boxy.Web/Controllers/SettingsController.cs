@@ -46,7 +46,7 @@ public class SettingsController(
             DefaultUserQuotaMb = defaultUserQuotaMb,
             AllowInternalWebhooks = allowInternalWebhooks
         }, ct);
-        this.FlashSuccess("Platform settings saved.");
+        this.FlashSuccess("Settings saved.");
         return RedirectToAction(nameof(Index));
     }
 
@@ -78,9 +78,8 @@ public class SettingsController(
             FreeBytes = freeBytes,
             MinFreeDiskBytes = storageSettings.MinFreeDiskBytes,
             MaxUploadMb = settings.MaxUploadMb,
-            GpuAvailable = capabilities.CanEncodeOnGpu,
-            GpuUnavailableReason = capabilities.GpuUnavailableReason,
-            CanToneMap = capabilities.CanToneMap
+            PublicBaseUrl = config["PublicBaseUrl"],
+            StorageConfig = StorageConfig()
         });
     }
 
@@ -298,73 +297,34 @@ public class SettingsController(
             BoxCount = await db.Buckets.CountAsync(ct),
             ShareCount = await db.MediaItems.CountAsync(m => m.BucketId == null, ct),
             DropOffCount = await db.MediaItems.CountAsync(m => m.BucketId != null, ct),
-            Users = rows,
-            Config = LoadedConfig(await videoProvider.GetEffectiveAsync(ct))
+            Users = rows
         });
     }
 
-    // A read-only, secret-free view of what the instance booted with, for the stats page. Sensitive
-    // values (keys, passwords, connection strings) are reported as set/not set - never their contents.
-    // Media processing shows the EFFECTIVE video settings (in-app if saved, else the environment).
-    private List<ConfigGroup> LoadedConfig(VideoSettings video)
+    // What the storage was configured with. Secrets only show as set or not set.
+    private List<ConfigItem> StorageConfig()
     {
-        static string SetOrNot(string? v)
-        {
-            return string.IsNullOrWhiteSpace(v) ? "not set" : "set";
-        }
-
-        var storage = config.GetSection(StorageSettings.SectionName).Get<StorageSettings>() ?? new StorageSettings();
-        var email = config.GetSection(EmailSettings.SectionName).Get<EmailSettings>() ?? new EmailSettings();
-
-        var storageItems = new List<ConfigItem> { new("Driver", storage.Provider) };
+        var storage = storageSettings;
+        var items = new List<ConfigItem> { new("Type", storage.Provider) };
         switch (storage.Provider.Trim().ToLowerInvariant())
         {
             case "s3":
-                storageItems.Add(new("Bucket", storage.S3.Bucket));
-                storageItems.Add(new("Region", storage.S3.Region));
-                storageItems.Add(new("Endpoint", string.IsNullOrWhiteSpace(storage.S3.ServiceUrl) ? "AWS default" : storage.S3.ServiceUrl!));
-                storageItems.Add(new("Path-style", storage.S3.ForcePathStyle ? "yes" : "no"));
-                storageItems.Add(new("Credentials", string.IsNullOrWhiteSpace(storage.S3.AccessKey) || string.IsNullOrWhiteSpace(storage.S3.SecretKey) ? "not set" : "set"));
+                items.Add(new("Bucket", storage.S3.Bucket));
+                items.Add(new("Region", storage.S3.Region));
+                items.Add(new("Endpoint", string.IsNullOrWhiteSpace(storage.S3.ServiceUrl) ? "AWS default" : storage.S3.ServiceUrl!));
+                items.Add(new("Path-style", storage.S3.ForcePathStyle ? "yes" : "no"));
+                items.Add(new("Credentials", string.IsNullOrWhiteSpace(storage.S3.AccessKey) || string.IsNullOrWhiteSpace(storage.S3.SecretKey) ? "not set" : "set"));
                 break;
             case "azure":
-                storageItems.Add(new("Container", storage.Azure.Container));
-                storageItems.Add(new("Connection string", SetOrNot(storage.Azure.ConnectionString)));
+                items.Add(new("Container", storage.Azure.Container));
+                items.Add(new("Connection string", string.IsNullOrWhiteSpace(storage.Azure.ConnectionString) ? "not set" : "set"));
                 break;
             default:
-                storageItems.Add(new("Path", config["StoragePath"] ?? "storage"));
+                items.Add(new("Path", config["StoragePath"] ?? "storage"));
                 break;
         }
 
-        var emailItems = new List<ConfigItem> { new("Provider", email.Provider) };
-        if (email.Provider.Trim().Equals("smtp", StringComparison.OrdinalIgnoreCase))
-        {
-            emailItems.Add(new("Server", $"{email.Smtp.Host}:{email.Smtp.Port}"));
-            emailItems.Add(new("Security", email.Smtp.Security));
-            emailItems.Add(new("From", $"{email.FromName} <{email.From}>"));
-            emailItems.Add(new("Authentication", string.IsNullOrWhiteSpace(email.Smtp.User) ? "none" : "enabled"));
-        }
-
-        var mediaItems = new List<ConfigItem>
-        {
-            new("Preset", video.Preset),
-            new("Quality (CRF)", video.Crf.ToString()),
-            new("Max resolution", video.MaxLongEdge > 0 ? $"{video.MaxLongEdge}px long edge" : "no cap"),
-            new("Max bitrate", video.MaxrateKbps > 0 ? $"{video.MaxrateKbps} kbps" : "no ceiling")
-        };
-
-        var generalItems = new List<ConfigItem>
-        {
-            new("Public base URL", string.IsNullOrWhiteSpace(config["PublicBaseUrl"]) ? "uses request host" : config["PublicBaseUrl"]!),
-            new("Database", "SQLite")
-        };
-
-        return
-        [
-            new ConfigGroup("Storage", storageItems),
-            new ConfigGroup("Email", emailItems),
-            new ConfigGroup("Media processing", mediaItems),
-            new ConfigGroup("General", generalItems)
-        ];
+        return items;
     }
 
     [HttpGet("users")]

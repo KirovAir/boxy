@@ -9,7 +9,7 @@
 
 <h2>Video</h2>
 <p class="lede">
-    Some videos don't play in every browser. Boxy can make an extra copy that does. The original always stays as it is, and changes here count for new videos and for Convert again.
+    Changes count for new videos and for Convert again. Originals always stay as they are.
     @if (!Model.FromDb)
     {
         <text>These are the defaults.</text>
@@ -21,6 +21,18 @@
         <form method="post" action="/settings/video">
             @Html.AntiForgeryToken()
 
+            <label class="form-label" for="defaultProfile">Default conversion</label>
+            <select name="defaultProfile" id="defaultProfile" class="form-select mb-1 field-medium">
+                @foreach (var p in ConversionProfiles.Choices)
+                {
+                    <option value="@p" selected="@(p == Model.DefaultProfile)">@ConversionProfiles.Label(p)</option>
+                }
+            </select>
+            <partial name="_ConversionHelp" model='new ConversionHelpVm { SelectId = "defaultProfile", Selected = Model.DefaultProfile }'/>
+            <div class="form-text mb-4">
+                Used when the uploader picks nothing else. Every box can have its own.
+            </div>
+
             <div class="form-check form-switch mb-1">
                 <input type="checkbox" name="neverReencode" value="true" class="form-check-input" id="neverReencode"
                        role="switch" @(Model.ConversionMode != ConversionMode.Full ? "checked" : "")/>
@@ -28,15 +40,6 @@
             </div>
             <div class="form-text mb-4">
                 For a light server. iPhone videos in H.265 then only play in browsers that support it.
-            </div>
-
-            <div class="form-check form-switch mb-1">
-                <input type="checkbox" name="generatePosters" value="true" class="form-check-input" id="posters"
-                       role="switch" @(Model.GeneratePosters ? "checked" : "")/>
-                <label class="form-check-label" for="posters">Generate posters and thumbnails</label>
-            </div>
-            <div class="form-text mb-4">
-                Pictures for videos and photos, iPhone HEIC included. Without them you see an icon per file type.
             </div>
 
             <div class="form-check form-switch mb-1">
@@ -48,43 +51,16 @@
                 Keeps playing and skipping smooth on iPhones and in Safari, without losing quality. Converted videos take about twice the disk space.
             </div>
 
-            <label class="form-label" for="defaultProfile">Default conversion</label>
-            <select name="defaultProfile" id="defaultProfile" class="form-select mb-1 field-medium">
-                @foreach (var p in ConversionProfiles.Choices)
-                {
-                    <option value="@p" selected="@(p == Model.DefaultProfile)">@ConversionProfiles.Label(p)</option>
-                }
-            </select>
-            <partial name="_ConversionHelp" model='new ConversionHelpVm { SelectId = "defaultProfile", Selected = Model.DefaultProfile }'/>
+            <div class="form-check form-switch mb-1">
+                <input type="checkbox" name="generatePosters" value="true" class="form-check-input" id="posters"
+                       role="switch" @(Model.GeneratePosters ? "checked" : "")/>
+                <label class="form-check-label" for="posters">Generate posters and thumbnails</label>
+            </div>
             <div class="form-text mb-4">
-                What a video becomes when the uploader doesn't pick anything else. Boxes have their own default.
-                On a small server, pick a faster encoding speed below.
+                Pictures for videos and photos, iPhone HEIC included. Without them you see an icon per file type.
             </div>
 
-            <label class="form-label" for="crf">Quality</label>
-            <div class="input-group mb-1 field-narrow">
-                <input type="number" name="crf" id="crf" class="form-control" min="14" max="35" value="@Model.Crf"/>
-                <span class="input-group-text text-secondary">CRF</span>
-            </div>
-            <div class="form-text mb-4">
-                Lower is better quality and a bigger file. <span class="mono">18</span> is visually lossless,
-                <span class="mono">23</span> is noticeably smaller, <span class="mono">28</span> is small and
-                soft. Below 14 the file grows enormously for no visible gain, so that's the floor.
-            </div>
-
-            <label class="form-label" for="maxedge">Max resolution</label>
-            <div class="input-group mb-1 field-narrow">
-                <input type="number" name="maxLongEdge" id="maxedge" class="form-control" min="0" max="4320"
-                       value="@Model.MaxLongEdge"/>
-                <span class="input-group-text text-secondary">px</span>
-            </div>
-            <div class="form-text mb-4">
-                The longer edge of a re-encoded video is capped at this. <span class="mono">1920</span> is 1080p.
-                Set <span class="mono">0</span> for no cap. 8-bit H.264 uploads are never re-encoded, so they keep
-                their own size, and devices that play H.265 get the original at full size. Going above 1920 makes
-                files much bigger, encoding much slower (4K on a small server can take hours per clip), and can push the video past what
-                older phones and TVs will play.
-            </div>
+            <h3 class="mt-5 mb-3">Encoding</h3>
 
             <label class="form-label" for="encoder">Encoder</label>
             <select name="encoder" id="encoder" class="form-select mb-1 field-medium">
@@ -93,14 +69,14 @@
                 </option>
                 <option value="@VideoEncoder.Hardware" selected="@(Model.Encoder == VideoEncoder.Hardware)"
                         disabled="@(!Model.GpuAvailable)">
-                    Hardware (GPU)@(Model.GpuAvailable ? "" : " , not available on this server")
+                    Hardware (GPU)@(Model.GpuAvailable ? "" : ", not available on this server")
                 </option>
             </select>
             <div class="form-text mb-4">
                 @if (Model.GpuAvailable)
                 {
                     <text>
-                        The GPU is ten to thirty times faster. The CPU makes smaller files at the same quality. The quality number below means something different for each, so check it after switching. If the GPU fails, the CPU takes over.
+                        The GPU is ten to thirty times faster. The CPU makes smaller files at the same quality. The quality number means something different for each, so check it after switching. If the GPU fails, the CPU takes over.
                     </text>
                 }
                 else
@@ -113,6 +89,25 @@
                 }
             </div>
 
+            <label class="form-label" for="crf">Quality</label>
+            <div class="input-group mb-1 field-narrow">
+                <input type="number" name="crf" id="crf" class="form-control" min="14" max="35" value="@Model.Crf"/>
+                <span class="input-group-text text-secondary">CRF</span>
+            </div>
+            <div class="form-text mb-4">
+                Lower looks better and takes more space. <span class="mono">18</span> looks like the original, <span class="mono">23</span> is clearly smaller, <span class="mono">28</span> gets soft.
+            </div>
+
+            <label class="form-label" for="maxedge">Max resolution</label>
+            <div class="input-group mb-1 field-narrow">
+                <input type="number" name="maxLongEdge" id="maxedge" class="form-control" min="0" max="4320"
+                       value="@Model.MaxLongEdge"/>
+                <span class="input-group-text text-secondary">px</span>
+            </div>
+            <div class="form-text mb-4">
+                The longest side of a converted video. <span class="mono">1920</span> is 1080p, <span class="mono">0</span> is no limit. 4K can take hours per video on a small server, and older phones and TVs may not play it.
+            </div>
+
             <label class="form-label" for="preset">Encoding speed</label>
             <select name="preset" id="preset" class="form-select mb-1 field-narrow">
                 @foreach (var p in VideoSettings.AllowedPresets)
@@ -121,9 +116,7 @@
                 }
             </select>
             <div class="form-text mb-4">
-                How hard the encoder works. <span class="mono">slow</span> gives the best quality per byte;
-                <span class="mono">veryfast</span> finishes sooner on a small server at the cost of a bigger
-                file for the same quality.
+                <span class="mono">slow</span> gives the smallest files, <span class="mono">veryfast</span> suits a small server.
             </div>
 
             <label class="form-label" for="maxrate">Max bitrate</label>
@@ -133,8 +126,7 @@
                 <span class="input-group-text text-secondary">kbps</span>
             </div>
             <div class="form-text mb-4">
-                Ceiling so a high-motion clip can't spike to a bitrate that stalls on a phone connection.
-                Set <span class="mono">0</span> to let the quality setting decide on its own.
+                Keeps busy scenes from stalling on a phone connection. <span class="mono">0</span> is no limit.
             </div>
 
             <button type="submit" class="btn btn-primary">Save</button>
@@ -145,9 +137,6 @@
 @if (!Model.CanToneMap)
 {
     <p class="text-secondary small mt-3" style="max-width: 640px;">
-        This ffmpeg can't tone-map HDR (no <span class="mono">zscale</span>). An HDR upload's H.264 copy is
-        labelled correctly but not converted, so it will look flat on the devices that fall back to it. The
-        H.265 rendition still carries real HDR for the devices that can show it. The bundled Docker image
-        does have zscale.
+        This ffmpeg can't convert HDR colours (it lacks <span class="mono">zscale</span>), so HDR videos look flat where H.265 doesn't play. The Docker image can.
     </p>
 }

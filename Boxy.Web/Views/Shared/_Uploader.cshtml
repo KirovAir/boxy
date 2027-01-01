@@ -12,6 +12,7 @@
     }
     <label class="dropzone @Model.CssClass">
         <input type="file" name="@Model.InputName" multiple="@(Model.Multiple ? "multiple" : null)"/>
+        <img src="/img/boxy-cat-sitting.png" alt="" class="dropzone__cat" asp-append-version="true"/>
         <img src="/img/boxy-files.svg" alt="" class="dropzone__art" asp-append-version="true"/>
         <span class="dropzone__title">@Model.Title</span>
         <span class="dropzone__pick">@(T[Model.Multiple ? "Choose files" : "Choose file"])</span>

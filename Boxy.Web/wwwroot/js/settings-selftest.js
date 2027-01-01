@@ -10,13 +10,13 @@
 
     btn.addEventListener('click', function () {
         btn.disabled = true;
-        show('secondary', 'Testing the upload path through your reverse proxy…');
+        show('secondary', 'Testing…');
         run(0, 0);
     });
 
     function run(i, maxOk) {
         if (i >= SIZES_MB.length) {
-            show('success', 'Reverse proxy passed every test size up to ' + maxOk + ' MB. Real uploads (16 MB chunks) get through cleanly.');
+            show('success', 'Everything up to ' + maxOk + ' MB gets through.');
             btn.disabled = false;
             return;
         }
@@ -54,16 +54,16 @@
     function fail(mb, maxOk, res, err) {
         btn.disabled = false;
         var cause = err
-            ? 'the connection dropped (a reverse-proxy body-size limit, or a WAF buffering large bodies, is the likely cause)'
+            ? 'the connection dropped, probably a body size limit or a WAF'
             : (res && res.status === 413)
                 ? 'it was rejected with 413 Payload Too Large'
                 : 'it failed with HTTP ' + (res ? res.status : '?') + ' (' + (res ? res.received : '?') + ' of ' + (mb * 1024 * 1024) + ' bytes arrived)';
         // 16 MB is the real chunk size, so once it passes, uploads work - larger sizes are only a headroom
         // check and a failure there is informational, not a problem to fix.
         if (maxOk >= SIZES_MB[0]) {
-            show('success', 'Uploads will work: 16 MB chunks (the size real uploads use) pass cleanly. Your reverse proxy stops accepting bodies around ' + mb + ' MB - ' + cause + '. That is fine for Boxy; it only matters if you also rely on the no-JS whole-file fallback for very large files.');
+            show('success', 'Uploads in the browser work. At ' + mb + ' MB ' + cause + '. That only matters for the API, which sends a file in one request.');
         } else {
-            show('danger', 'Uploads are blocked: even a 16 MB chunk failed - ' + cause + '. Raise client_max_body_size on this host (0 = unlimited) and check any WAF/CrowdSec.');
+            show('danger', 'Uploads don\'t get through. At 16 MB ' + cause + '. Check client_max_body_size and any WAF.');
         }
     }
 

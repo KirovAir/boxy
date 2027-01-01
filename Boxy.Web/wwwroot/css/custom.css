@@ -636,6 +636,20 @@ summary {
     transform: scale(1.08);
 }
 
+/* Sits on the top edge */
+.dropzone__cat {
+    position: absolute;
+    right: 2.25rem;
+    bottom: calc(100% - 3px);
+    height: 68px;
+    pointer-events: none;
+}
+
+/* Keeps a long box name and the storage meter clear of it */
+.drop-page .display-title, .page-head:has(.quota):has(~ * .dropzone__cat) {
+    padding-right: 6.5rem;
+}
+
 .dropzone__title {
     flex: 1;
     font-size: 1.5rem;
@@ -690,7 +704,7 @@ summary {
     border-radius: var(--radius);
 }
 
-.dropzone--small .dropzone__art {
+.dropzone--small .dropzone__art, .dropzone--small .dropzone__cat {
     display: none;
 }
 

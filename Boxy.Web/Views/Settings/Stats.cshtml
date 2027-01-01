@@ -39,28 +39,6 @@
 
 <partial name="_StatGrid" model="countCards"/>
 
-<h2>Configuration</h2>
-
-<div class="row g-3 mb-4">
-    @foreach (var group in Model.Config)
-    {
-        <div class="col-12 col-md-6 col-xl-3">
-            <div class="card h-100">
-                <div class="card-body py-3">
-                    <h3>@group.Title</h3>
-                    <dl class="row mb-0 small">
-                        @foreach (var item in group.Items)
-                        {
-                            <dt class="col-5 fw-normal text-secondary">@item.Label</dt>
-                            <dd class="col-7 mb-1 text-break">@item.Value</dd>
-                        }
-                    </dl>
-                </div>
-            </div>
-        </div>
-    }
-</div>
-
 <h2>Per account</h2>
 
 @if (Model.Users.Count == 0)

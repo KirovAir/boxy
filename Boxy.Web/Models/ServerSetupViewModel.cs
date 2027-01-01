@@ -17,11 +17,12 @@ public class ServerSetupViewModel
     /// <summary>The per-file cap for regular users, in MB (0 = unlimited). Admin uploads are never capped.</summary>
     public int MaxUploadMb { get; init; }
 
-    public bool GpuAvailable { get; init; }
-    public string? GpuUnavailableReason { get; init; }
-    public bool CanToneMap { get; init; }
+    public string? PublicBaseUrl { get; init; }
+    public required IReadOnlyList<ConfigItem> StorageConfig { get; init; }
 
     /// <summary>The largest single upload the platform is being targeted at (RAW/lossless). Used only to
     /// size the "you need ~2x this free" guidance; not a hard limit.</summary>
     public const long TargetLargeUploadBytes = 10L * 1024 * 1024 * 1024;
 }
+
+public record ConfigItem(string Label, string Value);

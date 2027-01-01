@@ -181,10 +181,10 @@ public class MediaItemController(
         // serving path also refuses to publicly serve a drop-off).
         item.Published = published && item.BucketId == null;
         // A plain file is always downloadable, and a limit needs that on record.
-        // While it's still processing, its extension is all there is to go by.
+        // What it is can still change while it's processing, so the limit is always kept then.
         var kindNow = item.Status == MediaStatus.Ready ? MediaKinds.Of(item) : item.Kind;
         item.AllowDownload = allowDownload || (maxDownloads is > 0 && kindNow == MediaKind.File);
-        item.MaxDownloads = item.AllowDownload && maxDownloads is > 0 ? maxDownloads : null;
+        item.MaxDownloads = (item.AllowDownload || item.Status != MediaStatus.Ready) && maxDownloads is > 0 ? maxDownloads : null;
 
         // Password: remove wins; else a non-blank value sets/replaces it; blank leaves it unchanged.
         if (removePassword)

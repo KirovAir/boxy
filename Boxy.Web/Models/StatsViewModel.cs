@@ -26,15 +26,7 @@ public class StatsViewModel
     public required int DropOffCount { get; init; }
 
     public required IReadOnlyList<UserUsageRow> Users { get; init; }
-
-    /// <summary>Read-only summary of the loaded configuration (drivers, providers, media settings), so an
-    /// admin can see what the instance booted with. Secrets are never included - only whether they're set.</summary>
-    public required IReadOnlyList<ConfigGroup> Config { get; init; }
 }
-
-public record ConfigGroup(string Title, IReadOnlyList<ConfigItem> Items);
-
-public record ConfigItem(string Label, string Value);
 
 /// <summary>One user's usage: what they own and how much their uploads total (logical size).</summary>
 public record UserUsageRow(
