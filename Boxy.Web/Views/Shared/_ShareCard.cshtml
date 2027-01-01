@@ -1,0 +1,68 @@
+@model ShareCardVm
+@{ var m = Model.Item; }
+@* upload.js polls the two data attributes and reloads once a converting card is done. *@
+<article class="share-card" data-slug="@m.Slug" data-status="@MediaKinds.StatusKey(m.Status)">
+    <label class="share-card__select"><input type="checkbox" class="bulk-check form-check-input" value="@m.Id"
+                                             aria-label="Select @m.Title"/></label>
+    <a href="@Model.Path" target="_blank" class="share-card__thumb" aria-label="Open @m.Title"
+       data-hover-video="@(m.Kind == MediaKind.Video && m.Status == MediaStatus.Ready ? $"/f/{m.Slug}" : null)">
+        @if (m.PosterFileName is not null)
+        {
+            <img src="/poster/@m.Slug?v=@m.PosterVersion()" class="thumb-16x9" alt="" loading="lazy"/>
+        }
+        else
+        {
+            <span class="thumb-16x9 thumb-empty">
+                <i class="bi @MediaKinds.IconClass(m.Kind)" aria-hidden="true"></i>
+                @m.Extension.TrimStart('.').ToUpperInvariant()
+            </span>
+        }
+        @if (m.Kind is MediaKind.Video or MediaKind.Audio && Format.Duration(m.DurationSeconds) is { Length: > 0 } length)
+        {
+            <span class="share-card__length">@length</span>
+        }
+    </a>
+    <div class="share-card__head">
+        <a href="/dashboard/media/@m.Id" class="share-card__title text-truncate" title="@m.Title">@m.Title</a>
+        <button type="button" class="icon-btn" data-copy="@Model.Url" title="Copy link" aria-label="Copy link to @m.Title"><i class="bi bi-link-45deg fs-5"></i></button>
+        <details class="menu">
+            <summary class="icon-btn" aria-label="More for @m.Title"><i class="bi bi-three-dots"></i></summary>
+            <div class="menu__list">
+                <a href="/dashboard/media/@m.Id" class="menu__item"><i class="bi bi-pencil" aria-hidden="true"></i>Edit</a>
+                <a href="/dashboard/media/@m.Id/views" class="menu__item"><i class="bi bi-bar-chart" aria-hidden="true"></i>Views</a>
+                <a href="/dashboard/media/@m.Id/download" class="menu__item"><i class="bi bi-download" aria-hidden="true"></i>Download</a>
+                <form method="post" action="/dashboard/media/@m.Id/delete"
+                      data-confirm="Delete “@m.Title”? The link stops working and the file is gone for good."
+                      data-confirm-title="Delete share" data-confirm-label="Delete share">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="menu__item menu__item--danger"><i class="bi bi-trash3" aria-hidden="true"></i>Delete</button>
+                </form>
+            </div>
+        </details>
+    </div>
+    <div class="share-card__meta">
+        @if (m.Published)
+        {
+            <span>@m.Views view@(m.Views == 1 ? "" : "s")</span>
+        }
+        <partial name="_TimeAgo" model="m.CreatedDate"/>
+    </div>
+    <div class="share-card__tags">@if (m.Status != MediaStatus.Ready)
+    {
+        var (css, text) = MediaKinds.StatusTag(m.Status);
+        <span class="tag @css">@text</span>
+    }@if (!m.Published)
+    {
+        <span class="tag">Draft</span>
+    }@if (m.SharePasswordHash is not null)
+    {
+        <span class="tag">Password</span>
+    }<partial name="_ExpiryBadge" model="m.ExpiresAt"/></div>
+    @* Starts indeterminate; upload.js fills in the real percentage. *@
+    @if (m.Kind == MediaKind.Video && MediaKinds.StatusKey(m.Status) == "processing")
+    {
+        <div class="js-conv-progress progress mt-2">
+            <div class="progress-bar progress-bar-striped progress-bar-animated" style="width:100%"></div>
+        </div>
+    }
+</article>

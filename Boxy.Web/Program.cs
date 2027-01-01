@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.WebUtilities;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -46,7 +47,9 @@ await builder.RunWithLoggingAsync(async b =>
                     user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
                 }
 
-                if (user is null || !user.IsActive)
+                // Also ends sessions from before the last password change.
+                if (user is null || !user.IsActive
+                    || ctx.Principal!.FindFirstValue(UserService.PasswordStampClaim) != UserService.PasswordStamp(user))
                 {
                     ctx.RejectPrincipal();
                     await ctx.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -80,6 +83,7 @@ await builder.RunWithLoggingAsync(async b =>
     });
 
     // ── MVC ───────────────────────────────────────────────────────────
+    b.Services.AddLocalization();
     b.Services.AddControllersWithViews();
 
     // Allow large uploads: the per-action [DisableRequestSizeLimit] lifts Kestrel's cap;
@@ -182,6 +186,20 @@ await builder.RunWithLoggingAsync(async b =>
     {
         app.UseExceptionHandler("/error");
     }
+
+    // Visitors get their browser's language; the signed-in app is English only. Formatting stays fixed, so
+    // nothing generated (playlists, CSS) depends on who asks.
+    string[] signedInPaths = ["/dashboard", "/settings", "/account", "/login", "/register"];
+    app.UseRequestLocalization(o =>
+    {
+        o.SetDefaultCulture("en").AddSupportedCultures("en").AddSupportedUICultures("en", "nl");
+        o.RequestCultureProviders =
+        [
+            new CustomRequestCultureProvider(ctx => Task.FromResult(
+                signedInPaths.Any(p => ctx.Request.Path.StartsWithSegments(p)) ? new ProviderCultureResult("en") : null)),
+            new AcceptLanguageHeaderRequestCultureProvider()
+        ];
+    });
 
     // Render a friendly page (not a blank screen) for 404s etc. - e.g. a missing upload box or video. The
     // token API answers in JSON instead, an unknown route or a wrong method included.

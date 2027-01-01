@@ -12,14 +12,22 @@
 
     var Boxy = window.Boxy = window.Boxy || {};
 
+    // The page's language for an English text, with {0}, {1} filled in. See _ScriptTexts.cshtml.
+    var t = Boxy.t = function (text) {
+        var args = arguments;
+        return ((window.BoxyTexts || {})[text] || text).replace(/\{(\d)\}/g, function (_, i) {
+            return args[+i + 1];
+        });
+    };
+
     // ── Themed confirm ───────────────────────────────────────────────────────
     // Resolves true if the user confirms, false otherwise. Escape or a backdrop
     // click cancels; the confirm button is focused so Enter accepts, like the
     // native dialog it replaces.
     Boxy.confirm = function (message, opts) {
         opts = opts || {};
-        var title = opts.title || 'Are you sure?';
-        var confirmLabel = opts.confirmLabel || 'Delete';
+        var title = opts.title || t('Are you sure?');
+        var confirmLabel = opts.confirmLabel || t('Delete');
         var danger = opts.danger !== false;
 
         return new Promise(function (resolve) {
@@ -45,12 +53,12 @@
 
             var cancel = document.createElement('button');
             cancel.type = 'button';
-            cancel.className = 'btn btn-sm btn-outline-secondary';
-            cancel.textContent = 'Cancel';
+            cancel.className = 'btn btn-light';
+            cancel.textContent = t('Cancel');
 
             var ok = document.createElement('button');
             ok.type = 'button';
-            ok.className = 'btn btn-sm ' + (danger ? 'btn-danger' : 'btn-primary');
+            ok.className = 'btn ' + (danger ? 'btn-danger' : 'btn-primary');
             ok.textContent = confirmLabel;
 
             actions.appendChild(cancel);
@@ -166,7 +174,7 @@
     });
 
     // ── Copy to clipboard ─────────────────────────────────────────────────────
-    // <button data-copy="text" [data-copy-label="Copied!"]> copies and shows brief feedback.
+    // <button data-copy="text"> copies and shows brief feedback. An icon-only button swaps its icon.
     document.addEventListener('click', function (e) {
         var btn = e.target.closest('[data-copy]');
         if (!btn) return;
@@ -190,7 +198,11 @@
         btn.dataset.copyBusy = '1';
         var original = btn.innerHTML;
         btn.classList.add('is-copied');
-        btn.textContent = btn.getAttribute('data-copy-label') || 'Copied!';
+        if (btn.textContent.trim()) {
+            btn.textContent = t('Copied');
+        } else {
+            btn.innerHTML = '<i class="bi bi-check-lg fs-5"></i>';
+        }
         setTimeout(function () {
             btn.innerHTML = original;
             btn.classList.remove('is-copied');
@@ -210,6 +222,57 @@
             ta.remove();
         } catch (e) {
         }
+    }
+
+    // ── Menus ────────────────────────────────────────────────────────────────
+    // A <details class="menu"> closes on a click elsewhere or Escape, like a real menu.
+    document.addEventListener('click', function (e) {
+        document.querySelectorAll('.menu[open]').forEach(function (menu) {
+            if (!menu.contains(e.target)) menu.open = false;
+        });
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        document.querySelectorAll('.menu[open]').forEach(function (menu) {
+            menu.open = false;
+            menu.querySelector('summary').focus();
+        });
+    });
+
+    // ── Hover preview ────────────────────────────────────────────────────────
+    // Resting on a video's thumbnail plays it muted in place. Mouse only, and not on data saver or reduced motion.
+    var saveData = navigator.connection && navigator.connection.saveData;
+    if (!saveData && window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+        document.querySelectorAll('[data-hover-video]:not([data-hover-video=""])').forEach(function (thumb) {
+            var timer = null, video = null;
+
+            function stop() {
+                clearTimeout(timer);
+                if (!video) return;
+                video.removeAttribute('src');
+                video.load(); // drops the connection
+                video.remove();
+                video = null;
+            }
+
+            thumb.addEventListener('mouseenter', function () {
+                timer = setTimeout(function () {
+                    video = document.createElement('video');
+                    video.muted = true;
+                    video.loop = true;
+                    video.playsInline = true;
+                    video.className = 'share-card__preview';
+                    video.src = thumb.getAttribute('data-hover-video');
+                    video.addEventListener('playing', function () {
+                        this.classList.add('is-playing');
+                    });
+                    thumb.appendChild(video);
+                    video.play().catch(stop);
+                }, 250);
+            });
+            thumb.addEventListener('mouseleave', stop);
+        });
     }
 
     // ── Where-from popover ─────────────────────────────────────────────────────
@@ -245,7 +308,6 @@
             btn.type = 'button';
             btn.className = 'geo-pop__ip mono';
             btn.setAttribute('data-copy', ip);
-            btn.setAttribute('data-copy-label', 'Copied');
             btn.setAttribute('aria-label', 'Copy IP ' + ip);
             btn.textContent = ip + ' ';
             var icon = document.createElement('i');

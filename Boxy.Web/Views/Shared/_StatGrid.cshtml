@@ -1,0 +1,14 @@
+@model IEnumerable<Stat>
+<div class="stats">
+    @foreach (var s in Model)
+    {
+        <div>
+            <div class="text-secondary">@s.Label</div>
+            <div class="stat__value">@s.Value</div>
+            @if (s.Sub is not null)
+            {
+                <div class="text-secondary small text-break">@s.Sub</div>
+            }
+        </div>
+    }
+</div>

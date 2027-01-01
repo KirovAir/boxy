@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Boxy.Data;
 using Boxy.Data.Entities;
 using Boxy.Data.Extensions;
+using Boxy.Web.Extensions;
 using Boxy.Web.Models;
 
 namespace Boxy.Web.Services;
@@ -61,6 +62,27 @@ public class QuotaService(IDbContextFactory<AppDbContext> dbFactory)
         return (await db.GetSettingsAsync<PlatformSettings>(ct)).DefaultUserQuotaBytes;
     }
 
+    /// <summary>The largest file this account may take in, 0 for no limit. For a drop-off that's the box
+    /// owner's limit.</summary>
+    public async Task<long> MaxUploadBytesAsync(int? userId, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return await IsAdminAsync(db, userId, ct) ? 0 : (await db.GetSettingsAsync<PlatformSettings>(ct)).MaxUploadBytes;
+    }
+
+    /// <summary>When something this account creates now should expire, or null for never.</summary>
+    public async Task<DateTime?> DefaultExpiryAsync(int userId, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var settings = await db.GetSettingsAsync<PlatformSettings>(ct);
+        return Retention.ExpiryFor(await IsAdminAsync(db, userId, ct), settings.RetentionDays, DateTime.UtcNow);
+    }
+
+    private static Task<bool> IsAdminAsync(AppDbContext db, int? userId, CancellationToken ct)
+    {
+        return db.Users.AnyAsync(u => u.Id == userId && u.Role == UserRole.Admin, ct);
+    }
+
     /// <summary>Logical bytes a user currently occupies: their shares plus drop-offs in their boxes.</summary>
     public async Task<long> UsageBytesAsync(int userId, CancellationToken ct = default)
     {
@@ -70,8 +92,7 @@ public class QuotaService(IDbContextFactory<AppDbContext> dbFactory)
 
     public static async Task<long> UsageBytesAsync(AppDbContext db, int userId, CancellationToken ct = default)
     {
-        return await db.MediaItems
-            .Where(m => m.OwnerId == userId || (m.BucketId != null && m.Bucket!.OwnerId == userId))
+        return await db.MediaItems.OwnedBy(userId)
             .SumAsync(m => (long?)m.SizeBytes, ct) ?? 0;
     }
 

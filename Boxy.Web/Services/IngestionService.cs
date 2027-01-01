@@ -53,6 +53,14 @@ public class IngestionService(
                                         && m.UploaderToken == uploaderToken && m.OwnerId == ownerIdFinal, ct);
         if (existing is not null)
         {
+            if (existing.ExpiresAt is not null)
+            {
+                // Uploading it again starts its time over, or an expired share would come back dead.
+                existing.ExpiresAt = expiresAt;
+                existing.ExpiryRemindedAt = null;
+                await db.SaveChangesAsync(ct);
+            }
+
             logger.LogInformation("Dedup hit: {File} matches existing item {Slug}", originalFileName, existing.Slug);
             return existing;
         }

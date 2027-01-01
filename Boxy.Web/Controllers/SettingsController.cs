@@ -171,7 +171,7 @@ public class SettingsController(
         }
         else
         {
-            this.FlashError("Could not send the test email - check the settings and your SMTP server.");
+            this.FlashError("The test email couldn't be sent. Check the settings and your mail server.");
         }
 
         return RedirectToAction(nameof(Email));
@@ -434,7 +434,7 @@ public class SettingsController(
         else
         {
             // The atomic guard refused: this is the last active admin.
-            this.FlashError("This is the only active admin - promote or add another before disabling it.");
+            this.FlashError("This is the only active admin. Promote or add another before disabling it.");
         }
 
         return RedirectToAction(nameof(Users));
@@ -479,7 +479,7 @@ public class SettingsController(
         else
         {
             // The atomic guard refused: this is the last active admin.
-            this.FlashError("This is the only active admin - promote another before changing this one.");
+            this.FlashError("This is the only active admin. Promote another before changing this one.");
         }
 
         return RedirectToAction(nameof(Users));
@@ -526,7 +526,15 @@ public class SettingsController(
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var affected = await db.Users.Where(u => u.Id == id)
             .ExecuteUpdateAsync(s => s.SetProperty(u => u.QuotaBytes, bytes), ct);
-        this.FlashSuccess(affected == 0 ? "That account no longer exists." : "Storage limit updated.");
+        if (affected == 0)
+        {
+            this.FlashError("That account no longer exists.");
+        }
+        else
+        {
+            this.FlashSuccess("Storage limit updated.");
+        }
+
         return RedirectToAction(nameof(Users));
     }
 
@@ -572,7 +580,7 @@ public class SettingsController(
         else
         {
             // The atomic guard refused: this is the last active admin.
-            this.FlashError("This is the only active admin - it can't be deleted.");
+            this.FlashError("This is the only active admin, so it can't be deleted.");
         }
 
         return RedirectToAction(nameof(Users));

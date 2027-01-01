@@ -104,7 +104,7 @@ public class ApiV1Controller(
         catch (QuotaExceededException)
         {
             return StatusCode(StatusCodes.Status507InsufficientStorage,
-                new { error = "Your storage quota is full. Delete something or ask an admin to raise it." });
+                new { error = "Your storage is full. Delete something, or ask an admin for more space." });
         }
         catch (StorageFullException)
         {

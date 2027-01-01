@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Drop your files here" xml:space="preserve"><value>Zet je bestanden hier neer</value></data>
+  <data name="This box is closed. Ask whoever sent you the link to open it again." xml:space="preserve"><value>Deze box is dicht. Vraag degene van wie je de link kreeg om hem weer te openen.</value></data>
+  <data name="You sent" xml:space="preserve"><value>Door jou verstuurd</value></data>
+  <data name="From everyone else" xml:space="preserve"><value>Van de anderen</value></data>
+  <data name="Password" xml:space="preserve"><value>Wachtwoord</value></data>
+  <data name="Open" xml:space="preserve"><value>Openen</value></data>
+  <data name="Password required" xml:space="preserve"><value>Wachtwoord nodig</value></data>
+  <data name="Go to Boxy" xml:space="preserve"><value>Naar Boxy</value></data>
+  <data name="Not found" xml:space="preserve"><value>Niet gevonden</value></data>
+  <data name="Error" xml:space="preserve"><value>Fout</value></data>
+  <data name="Try again in a minute." xml:space="preserve"><value>Probeer het over een minuut nog eens.</value></data>
+  <data name="Choose files" xml:space="preserve"><value>Bestanden kiezen</value></data>
+  <data name="Choose file" xml:space="preserve"><value>Bestand kiezen</value></data>
+  <data name="Upload" xml:space="preserve"><value>Uploaden</value></data>
+  <data name="Delete" xml:space="preserve"><value>Verwijderen</value></data>
+  <data name="Delete {0}" xml:space="preserve"><value>{0} verwijderen</value></data>
+  <data name="Download" xml:space="preserve"><value>Downloaden</value></data>
+  <data name="Download {0}" xml:space="preserve"><value>{0} downloaden</value></data>
+  <data name="Processing" xml:space="preserve"><value>Wordt verwerkt</value></data>
+  <data name="Failed" xml:space="preserve"><value>Mislukt</value></data>
+  <data name="Shared with" xml:space="preserve"><value>Gedeeld met</value></data>
+  <data name="Your browser can't play this video" xml:space="preserve"><value>Je browser kan deze video niet afspelen</value></data>
+  <data name="Download limit reached" xml:space="preserve"><value>Downloadlimiet bereikt</value></data>
+  <data name="Like" xml:space="preserve"><value>Leuk</value></data>
+  <data name="Copy link" xml:space="preserve"><value>Link kopiëren</value></data>
+  <data name="Download it and open it in a player like VLC." xml:space="preserve"><value>Download hem en open hem in een speler zoals VLC.</value></data>
+  <data name="Ask whoever shared it for the file, or try another browser." xml:space="preserve"><value>Vraag het bestand aan degene die het deelde, of probeer een andere browser.</value></data>
+  <data name="1 view" xml:space="preserve"><value>1 keer bekeken</value></data>
+  <data name="{0} views" xml:space="preserve"><value>{0} keer bekeken</value></data>
+  <data name="The server is out of storage space. Try again later." xml:space="preserve"><value>De server heeft geen opslagruimte meer. Probeer het later nog eens.</value></data>
+  <data name="The upload was refused. Reload the page and try again." xml:space="preserve"><value>De upload werd geweigerd. Herlaad de pagina en probeer het opnieuw.</value></data>
+  <data name="Part of the file got lost on the way. Please choose it again." xml:space="preserve"><value>Een deel van het bestand is onderweg kwijtgeraakt. Kies het opnieuw.</value></data>
+  <data name="This upload has expired. Please choose the file again." xml:space="preserve"><value>Deze upload is verlopen. Kies het bestand opnieuw.</value></data>
+  <data name="This file is over the {0} limit." xml:space="preserve"><value>Dit bestand is groter dan de limiet van {0}.</value></data>
+  <data name="This box is full. Let the person who sent you the link know." xml:space="preserve"><value>Deze box is vol. Laat het weten aan degene van wie je de link kreeg.</value></data>
+  <data name="This box was closed while you were uploading." xml:space="preserve"><value>Deze box is gesloten terwijl je aan het uploaden was.</value></data>
+  <data name="Are you sure?" xml:space="preserve"><value>Weet je het zeker?</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Annuleren</value></data>
+  <data name="Copied" xml:space="preserve"><value>Gekopieerd</value></data>
+  <data name="{0} didn’t finish. Choose it again to carry on where it stopped." xml:space="preserve"><value>{0} is niet afgekomen. Kies het opnieuw om verder te gaan waar het stopte.</value></data>
+  <data name="These didn’t finish: {0}. Choose them again to carry on where they stopped." xml:space="preserve"><value>Deze zijn niet afgekomen: {0}. Kies ze opnieuw om verder te gaan waar ze stopten.</value></data>
+  <data name="The file was sent, but we couldn’t confirm it was saved. Try again." xml:space="preserve"><value>Het bestand is verstuurd, maar we weten niet zeker of het is opgeslagen. Probeer het opnieuw.</value></data>
+  <data name="Saving…" xml:space="preserve"><value>Opslaan…</value></data>
+  <data name="Waiting" xml:space="preserve"><value>Wacht</value></data>
+  <data name="Dismiss" xml:space="preserve"><value>Sluiten</value></data>
+  <data name="Retry" xml:space="preserve"><value>Opnieuw</value></data>
+  <data name="{0} left" xml:space="preserve"><value>nog {0}</value></data>
+  <data name="{0} files" xml:space="preserve"><value>{0} bestanden</value></data>
+  <data name="{0} uploaded, {1} failed." xml:space="preserve"><value>{0} geüpload, {1} mislukt.</value></data>
+  <data name="1 file uploaded." xml:space="preserve"><value>1 bestand geüpload.</value></data>
+  <data name="{0} files uploaded." xml:space="preserve"><value>{0} bestanden geüpload.</value></data>
+  <data name="Delete this file? This can’t be undone." xml:space="preserve"><value>Dit bestand verwijderen? Dat kun je niet terugdraaien.</value></data>
+  <data name="The file couldn’t be deleted. Try again." xml:space="preserve"><value>Het bestand kon niet worden verwijderd. Probeer het opnieuw.</value></data>
+  <data name="The file couldn’t be deleted. Check your connection and try again." xml:space="preserve"><value>Het bestand kon niet worden verwijderd. Controleer je verbinding en probeer het opnieuw.</value></data>
+  <data name="“{0}” is over the {1} limit and was skipped." xml:space="preserve"><value>“{0}” is groter dan de limiet van {1} en is overgeslagen.</value></data>
+  <data name="{0} files are over the {1} limit and were skipped." xml:space="preserve"><value>{0} bestanden zijn groter dan de limiet van {1} en zijn overgeslagen.</value></data>
+  <data name="“{0}” is empty." xml:space="preserve"><value>“{0}” is leeg.</value></data>
+  <data name="{0} files are empty." xml:space="preserve"><value>{0} bestanden zijn leeg.</value></data>
+  <data name="If it’s in iCloud, open it in Photos first, then choose it again." xml:space="preserve"><value>Staat het in iCloud? Open het dan eerst in Foto’s en kies het opnieuw.</value></data>
+  <data name="You’re signed out. Sign in again, then choose the file." xml:space="preserve"><value>Je bent uitgelogd. Log opnieuw in en kies het bestand nog een keer.</value></data>
+  <data name="Something went wrong" xml:space="preserve"><value>Er ging iets mis</value></data>
+  <data name="This link doesn't work. It may have been removed." xml:space="preserve"><value>Deze link werkt niet. Misschien is het bestand verwijderd.</value></data>
+  <data name="Wrong password." xml:space="preserve"><value>Verkeerd wachtwoord.</value></data>
+  <data name="Something went wrong while saving this upload. Try again." xml:space="preserve"><value>Er ging iets mis bij het opslaan. Probeer het opnieuw.</value></data>
+</root>

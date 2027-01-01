@@ -44,6 +44,12 @@ public class MediaController(IDbContextFactory<AppDbContext> dbFactory, IBlobSto
             return NotFound();
         }
 
+        // Opening a plain file is downloading it, so a limited one only goes through the counted route.
+        if (download == 0 && item.MaxDownloads is not null && MediaKinds.Of(item) == MediaKind.File && !CanManage(item))
+        {
+            return NotFound();
+        }
+
         // Downloading the original is opt-in per share (off by default) so previewable media stays in
         // Boxy. Enforce it on the endpoint too, not just the hidden button - the owner always may, and so
         // may any visitor to a shared-view box, which its owner explicitly opened up for exactly this.
@@ -257,7 +263,8 @@ public class MediaController(IDbContextFactory<AppDbContext> dbFactory, IBlobSto
 
         // The anonymous uploader may reach their own drop-off only while its box is still live; once the
         // box is link-off (expired) the file is gone for them too, matching the dead /u/ page.
-        return item.UploaderToken is not null
+        // A file kept from a deleted box is the owner's alone.
+        return item.UploaderToken is not null && item.BucketId is not null
                && !Retention.IsExpired(item.Bucket?.ExpiresAt, DateTime.UtcNow)
                && Request.Cookies.TryGetValue(UploaderCookie.Name, out var anon) && anon == item.UploaderToken;
     }

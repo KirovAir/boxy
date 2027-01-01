@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
+using Boxy.Data.Entities;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 
 namespace Boxy.Web.Services;
 
@@ -23,7 +25,7 @@ public record UploadOutcome(string? Slug, string? Title, string? Error, bool Res
     /// <summary>The item a replace was aimed at is no longer there. Re-sending won't help.</summary>
     public static UploadOutcome ItemGone()
     {
-        return new UploadOutcome(null, null, "That item no longer exists.", Gone: true);
+        return new UploadOutcome(null, null, "That file no longer exists.", Gone: true);
     }
 }
 
@@ -106,7 +108,7 @@ public sealed class UploadFinalizer(
         catch (Exception ex)
         {
             logger.LogError(ex, "Finalizing upload {UploadId} failed", uploadId);
-            return UploadOutcome.Failed("Something went wrong finishing that upload. Please try again.");
+            return UploadOutcome.Failed("Something went wrong while saving this upload. Try again.");
         }
     }
 
@@ -161,6 +163,95 @@ public sealed class UploadFinalizer(
 /// </summary>
 public static class UploadResults
 {
+    /// <summary>Stores one chunk and turns every way that can fail into an answer upload.js can act on.
+    /// Shared by the signed-in uploader and the public box.</summary>
+    public static async Task<IActionResult> StoreChunkAsync(Func<Task> write, IStringLocalizer<Texts> texts, ILogger logger)
+    {
+        try
+        {
+            await write();
+            return new OkResult();
+        }
+        catch (UploadTooLargeException ex)
+        {
+            return Error(StatusCodes.Status400BadRequest, TooLarge(ex.MaxBytes, texts));
+        }
+        catch (StorageFullException)
+        {
+            return Error(StatusCodes.Status507InsufficientStorage, texts["The server is out of storage space. Try again later."]);
+        }
+        catch (ChunkTooLargeException)
+        {
+            return Error(StatusCodes.Status413PayloadTooLarge, texts["The upload was refused. Reload the page and try again."]);
+        }
+        catch (Exception ex) when (ex is BadHttpRequestException or OperationCanceledException or IOException)
+        {
+            // The client hung up mid-chunk and will send it again, so this is no server error.
+            logger.LogDebug(ex, "A chunk was interrupted by the client");
+            return new StatusCodeResult(StatusCodes.Status408RequestTimeout);
+        }
+        catch (ArgumentException)
+        {
+            return new BadRequestResult();
+        }
+    }
+
+    /// <summary>Runs the assembly. Apart from a full disk, a failure has already thrown away the staged parts
+    /// and means starting over. <paramref name="fullMessage"/> differs by who is uploading: the owner can make
+    /// room, a visitor can only tell them.</summary>
+    public static async Task<UploadOutcome> AssembleAsync(IServiceProvider services, string fullMessage,
+        Func<ChunkedUploadService, Task<MediaItem?>> assemble)
+    {
+        var texts = services.GetRequiredService<IStringLocalizer<Texts>>();
+        try
+        {
+            var item = await assemble(services.GetRequiredService<ChunkedUploadService>());
+            return item is null ? UploadOutcome.ItemGone() : UploadOutcome.Done(item.Slug, item.Title);
+        }
+        catch (UploadTooLargeException ex)
+        {
+            return UploadOutcome.Failed(TooLarge(ex.MaxBytes, texts));
+        }
+        catch (QuotaExceededException)
+        {
+            return UploadOutcome.Failed(fullMessage);
+        }
+        catch (StorageFullException)
+        {
+            // Noticed before the parts were touched, so a retry can pick them up again.
+            return UploadOutcome.Failed(texts["The server is out of storage space. Try again later."]) with { Restart = false };
+        }
+        catch (UploadIncompleteException ex)
+        {
+            services.GetRequiredService<ILogger<UploadFinalizer>>().LogWarning(ex, "Discarded incomplete upload");
+            return UploadOutcome.Failed(texts["Part of the file got lost on the way. Please choose it again."]);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return UploadOutcome.Failed(texts["This upload has expired. Please choose the file again."]);
+        }
+        catch (Exception ex)
+        {
+            services.GetRequiredService<ILogger<UploadFinalizer>>().LogError(ex, "Finishing an upload failed");
+            return UploadOutcome.Failed(texts["Something went wrong while saving this upload. Try again."]);
+        }
+    }
+
+    public static string TooLarge(long maxBytes, IStringLocalizer<Texts> texts)
+    {
+        return texts["This file is over the {0} limit.", Mb(maxBytes)];
+    }
+
+    public static string Mb(long bytes)
+    {
+        return $"{bytes / 1024 / 1024} MB";
+    }
+
+    private static ObjectResult Error(int status, string message)
+    {
+        return new ObjectResult(new { error = message }) { StatusCode = status };
+    }
+
     /// <summary>Give the assembly a moment to land, so an ordinary file answers in a single round trip, and
     /// hand back a 202 to poll on when it's going to take longer than a proxy will wait.</summary>
     public static async Task<IActionResult> AwaitOrAcceptAsync(Task<UploadOutcome> run)

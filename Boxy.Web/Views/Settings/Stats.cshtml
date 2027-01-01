@@ -2,86 +2,44 @@
 @{
     ViewData["Title"] = "Statistics";
     ViewData["SettingsTab"] = "stats";
-    var header = new PageHeader { Title = "Settings", Icon = PageIcon.Settings };
+    var header = new PageHeader { Title = "Settings" };
 
     string files(int n)
     {
         return $"{n} file{(n == 1 ? "" : "s")}";
     }
 
-    var storageCards = new List<(string Label, string Value, string? Sub)>
+    var storageCards = new List<Stat>
     {
-        ("Stored", Format.Bytes(Model.StoredBytes), $"{files(Model.StoredObjects)} on {Model.StorageProvider}"),
-        ("Originals", Format.Bytes(Model.OriginalBytes), $"{files(Model.OriginalCount)}, deduplicated"),
-        ("Generated", Format.Bytes(Model.GeneratedBytes), $"{files(Model.GeneratedCount)}, posters and web")
+        new("Stored", Format.Bytes(Model.StoredBytes), $"{files(Model.StoredObjects)} on {Model.StorageProvider}"),
+        new("Originals", Format.Bytes(Model.OriginalBytes), $"{files(Model.OriginalCount)}, deduplicated"),
+        new("Generated", Format.Bytes(Model.GeneratedBytes), $"{files(Model.GeneratedCount)}, posters and web")
     };
     if (Model.DedupSavedBytes > 0)
     {
-        storageCards.Add(("Dedup saved", Format.Bytes(Model.DedupSavedBytes), "repeat uploads stored once"));
+        storageCards.Add(new Stat("Dedup saved", Format.Bytes(Model.DedupSavedBytes), "repeat uploads stored once"));
     }
 
-    var countCards = new (string Label, string Value, string? Sub)[]
+    var countCards = new Stat[]
     {
-        ("Accounts", Model.UserCount.ToString(), $"{Model.ActiveUserCount} active"),
-        ("Boxes", Model.BoxCount.ToString(), null),
-        ("Shares", Model.ShareCount.ToString(), null),
-        ("Drop-offs", Model.DropOffCount.ToString(), null)
+        new("Accounts", Model.UserCount.ToString(), $"{Model.ActiveUserCount} active"),
+        new("Boxes", Model.BoxCount.ToString()),
+        new("Shares", Model.ShareCount.ToString()),
+        new("Drop-offs", Model.DropOffCount.ToString())
     };
 }
 <partial name="_PageHeader" model="header"/>
 <partial name="_SettingsNav"/>
 
-<div class="d-flex align-items-end justify-content-between flex-wrap gap-2 mb-2">
-    <h2 class="h5 mb-0">Storage</h2>
-</div>
-<p class="text-secondary small">The real footprint on @Model.StorageProvider. "Stored" is every file; it breaks down
-    into deduplicated originals plus the posters and web versions Boxy generates for playback.</p>
+<h2>Storage</h2>
 
-<div class="row g-3 mb-4">
-    @foreach (var c in storageCards)
-    {
-        <div class="col-6 col-md-4 col-xl-3">
-            <div class="card h-100">
-                <div class="card-body py-3">
-                    <div class="text-secondary small text-uppercase" style="letter-spacing: .04em;">@c.Label</div>
-                    <div class="h4 mb-0 mt-1">@c.Value</div>
-                    @if (c.Sub is not null)
-                    {
-                        <div class="text-secondary small mt-1">@c.Sub</div>
-                    }
-                </div>
-            </div>
-        </div>
-    }
-</div>
+<partial name="_StatGrid" model="storageCards"/>
 
-<div class="d-flex align-items-end justify-content-between flex-wrap gap-2 mb-2">
-    <h2 class="h5 mb-0">Content</h2>
-</div>
+<h2>Content</h2>
 
-<div class="row g-3 mb-4">
-    @foreach (var c in countCards)
-    {
-        <div class="col-6 col-md-4 col-xl-3">
-            <div class="card h-100">
-                <div class="card-body py-3">
-                    <div class="text-secondary small text-uppercase" style="letter-spacing: .04em;">@c.Label</div>
-                    <div class="h4 mb-0 mt-1">@c.Value</div>
-                    @if (c.Sub is not null)
-                    {
-                        <div class="text-secondary small mt-1">@c.Sub</div>
-                    }
-                </div>
-            </div>
-        </div>
-    }
-</div>
+<partial name="_StatGrid" model="countCards"/>
 
-<div class="d-flex align-items-end justify-content-between flex-wrap gap-2 mb-2">
-    <h2 class="h5 mb-0">Configuration</h2>
-</div>
-<p class="text-secondary small">What this instance booted with, from environment and <span
-        class="mono">appsettings</span>. Secrets are shown only as set or not set, never their values.</p>
+<h2>Configuration</h2>
 
 <div class="row g-3 mb-4">
     @foreach (var group in Model.Config)
@@ -89,8 +47,7 @@
         <div class="col-12 col-md-6 col-xl-3">
             <div class="card h-100">
                 <div class="card-body py-3">
-                    <div class="text-secondary small text-uppercase mb-2"
-                         style="letter-spacing: .04em;">@group.Title</div>
+                    <h3>@group.Title</h3>
                     <dl class="row mb-0 small">
                         @foreach (var item in group.Items)
                         {
@@ -104,11 +61,7 @@
     }
 </div>
 
-<div class="d-flex align-items-end justify-content-between flex-wrap gap-2 mb-2">
-    <h2 class="h5 mb-0">Per account</h2>
-</div>
-<p class="text-secondary small">Content size is the account's own shares plus the drop-offs collected in its boxes
-    (logical size).</p>
+<h2>Per account</h2>
 
 @if (Model.Users.Count == 0)
 {
@@ -137,7 +90,7 @@ else
                                 <span class="mono">@(string.IsNullOrEmpty(u.Username) ? u.Email : u.Username)</span>
                                 @if (!u.IsActive)
                                 {
-                                    <span class="stamp stamp--closed ms-1">Disabled</span>
+                                    <span class="tag tag--bad ms-1">Disabled</span>
                                 }
                             </td>
                             <td class="text-end">@u.Shares</td>

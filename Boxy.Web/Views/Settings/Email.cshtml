@@ -2,34 +2,31 @@
 @{
     ViewData["Title"] = "Email";
     ViewData["SettingsTab"] = "email";
-    var header = new PageHeader { Title = "Settings", Icon = PageIcon.Settings };
+    var header = new PageHeader { Title = "Settings" };
     var securities = new[] { "auto", "starttls", "ssl", "none" };
 }
 <partial name="_PageHeader" model="header"/>
 <partial name="_SettingsNav"/>
 
-<div class="d-flex align-items-end justify-content-between flex-wrap gap-2 mb-2">
-    <h2 class="h5 mb-0">Email</h2>
-</div>
-<p class="text-secondary small">
-    SMTP for drop-off and expiry notifications. Saved here, these override the environment configuration;
-    the password is encrypted at rest.
+<h2>Email</h2>
+<p class="lede">
+    The mail server Boxy uses for share links, drop-offs and expiry warnings. The password is stored encrypted.
     @if (!Model.FromDb)
     {
-        <text>Currently using the values from <span class="mono">appsettings</span>/environment.</text>
+        <text>These values come from the environment. Saving here overrides them.</text>
     }
 </p>
 
-<div class="card" style="max-width: 640px;">
+<div class="card card--form">
     <div class="card-body">
         <form method="post" action="/settings/email">
             @Html.AntiForgeryToken()
             <div class="form-check form-switch mb-1">
                 <input type="checkbox" name="enabled" value="true" class="form-check-input" id="enabled" role="switch"
                        @(Model.Enabled ? "checked" : "")/>
-                <label class="form-check-label" for="enabled">Send email via SMTP</label>
+                <label class="form-check-label" for="enabled">Send email</label>
             </div>
-            <div class="form-text mb-4">When off, boxy sends no email (webhooks still work).</div>
+            <div class="form-text mb-4">Webhooks work either way.</div>
 
             <div class="row g-2 mb-3">
                 <div class="col-sm-8">
@@ -68,7 +65,7 @@
                     <label class="form-label small mb-1" for="password">Password</label>
                     <input type="password" name="password" id="password" class="form-control form-control-sm"
                            autocomplete="new-password"
-                           placeholder="@(Model.PasswordSet ? "set - leave blank to keep" : "not set")"/>
+                           placeholder="@(Model.PasswordSet ? "Set. Leave empty to keep it." : "not set")"/>
                 </div>
             </div>
 
@@ -92,7 +89,7 @@
 
         <form method="post" action="/settings/email/test" class="d-flex align-items-center gap-2 flex-wrap">
             @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-outline-primary btn-sm">Send test email</button>
+            <button type="submit" class="btn btn-light btn-sm">Send test email</button>
             <span class="text-secondary small">
                 @if (Model.AdminEmail is { Length: > 0 } e && e.Contains('@'))
                 {

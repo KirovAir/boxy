@@ -36,8 +36,8 @@ public static class ConversionProfiles
     {
         return profile switch
         {
-            ConversionProfile.Best => "Convert when needed",
-            ConversionProfile.AsUploaded => "Repackage only",
+            ConversionProfile.Best => "Make it play everywhere",
+            ConversionProfile.AsUploaded => "Keep as uploaded",
             ConversionProfile.Universal => "Plays anywhere (no longer offered)",
             ConversionProfile.FullSize => "Plays anywhere, full size (no longer offered)",
             _ => profile.ToString()
@@ -50,9 +50,9 @@ public static class ConversionProfiles
         return profile switch
         {
             ConversionProfile.Best =>
-                "Plays in every browser. Videos that need it get an extra H.264 copy; your original stays as it is.",
+                "Adds a copy for browsers that can't play the original.",
             ConversionProfile.AsUploaded =>
-                "Never re-encoded, so it's quick. H.265 and rarer formats won't play in every browser.",
+                "Some videos won't play in every browser.",
             _ => ""
         };
     }

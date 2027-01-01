@@ -1,7 +1,7 @@
 @model AccountViewModel
 @{
     ViewData["Title"] = "Account";
-    var header = new PageHeader { Title = "Account", Icon = PageIcon.Account, Back = true };
+    var header = new PageHeader { Title = "Account", Back = true };
     var me = Model.User;
     var hasKey = me.ApiKeyHash is not null;
     var agentPrompt = Model.NewApiKey is null
@@ -10,7 +10,7 @@
 }
 <partial name="_PageHeader" model="header"/>
 
-<div class="card mb-4" style="max-width: 640px;">
+<div class="card card--form mb-4">
     <div class="card-body">
         <dl class="facts mb-0">
             <dt>Name</dt>
@@ -26,7 +26,7 @@
     </div>
 </div>
 
-<div class="card" style="max-width: 640px;">
+<div class="card card--form">
     <div class="card-body">
         <h2 class="h6 mb-1">API key</h2>
         <p class="text-secondary small mb-3">
@@ -42,7 +42,7 @@
                 <div class="d-flex gap-2 mb-3">
                     <input type="text" class="form-control form-control-sm mono" value="@Model.NewApiKey" readonly
                            aria-label="API key"/>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-copy="@Model.NewApiKey"
+                    <button type="button" class="btn btn-sm btn-light" data-copy="@Model.NewApiKey"
                             data-copy-label="Copied!">Copy
                     </button>
                 </div>
@@ -50,7 +50,7 @@
                 <div class="d-flex gap-2 align-items-start">
                     <textarea class="form-control form-control-sm mono" rows="3" readonly
                               aria-label="Instructions for an agent">@agentPrompt</textarea>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-copy="@agentPrompt"
+                    <button type="button" class="btn btn-sm btn-light" data-copy="@agentPrompt"
                             data-copy-label="Copied!">Copy
                     </button>
                 </div>

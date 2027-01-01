@@ -10,6 +10,14 @@
         "font/fonts/bootstrap-icons.woff2",
         "font/fonts/bootstrap-icons.woff"
       ]
+    },
+    {
+      "library": "@fontsource-variable/mona-sans@6.0.2",
+      "destination": "wwwroot/lib/mona-sans",
+      "files": [
+        "files/mona-sans-latin-wdth-normal.woff2",
+        "files/mona-sans-latin-ext-wdth-normal.woff2"
+      ]
     }
   ]
 }

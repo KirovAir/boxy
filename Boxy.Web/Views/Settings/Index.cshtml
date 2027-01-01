@@ -2,17 +2,14 @@
 @{
     ViewData["Title"] = "Settings";
     ViewData["SettingsTab"] = "platform";
-    var header = new PageHeader { Title = "Settings", Icon = PageIcon.Settings };
+    var header = new PageHeader { Title = "Settings" };
 }
 <partial name="_PageHeader" model="header"/>
 <partial name="_SettingsNav"/>
 
-<div class="d-flex align-items-end justify-content-between flex-wrap gap-2 mb-2">
-    <h2 class="h5 mb-0">Platform</h2>
-</div>
-<p class="text-secondary small">Registration and content retention for this instance.</p>
+<h2>Platform</h2>
 
-<div class="card" style="max-width: 640px;">
+<div class="card card--form">
     <div class="card-body">
         <form method="post" action="/settings">
             @Html.AntiForgeryToken()
@@ -27,7 +24,7 @@
             </div>
 
             <label class="form-label" for="retention">Auto-expire regular users' content after</label>
-            <div class="input-group mb-1" style="max-width: 18rem;">
+            <div class="input-group mb-1 field-narrow">
                 <input type="number" name="retentionDays" id="retention" class="form-control" min="0" max="3650"
                        value="@Model.RetentionDays"/>
                 <span class="input-group-text text-secondary">days</span>
@@ -39,25 +36,24 @@
             </div>
 
             <label class="form-label" for="maxupload">Max upload size for regular users</label>
-            <div class="input-group mb-1" style="max-width: 18rem;">
+            <div class="input-group mb-1 field-narrow">
                 <input type="number" name="maxUploadMb" id="maxupload" class="form-control" min="0" max="1048576"
                        value="@Model.MaxUploadMb"/>
                 <span class="input-group-text text-secondary">MB</span>
             </div>
             <div class="form-text mb-4">
-                Largest single file a regular user - or someone dropping into their box - can upload. Set
+                The largest file a user, or someone sending to their box, can upload. Set
                 <span class="mono">0</span> for no limit. Your own uploads are never capped.
             </div>
 
             <label class="form-label" for="quota">Default storage per regular user</label>
-            <div class="input-group mb-1" style="max-width: 18rem;">
+            <div class="input-group mb-1 field-narrow">
                 <input type="number" name="defaultUserQuotaMb" id="quota" class="form-control" min="0" max="104857600"
                        value="@Model.DefaultUserQuotaMb"/>
                 <span class="input-group-text text-secondary">MB</span>
             </div>
             <div class="form-text mb-4">
-                Total content a regular user's account may hold - their shares plus the drop-offs collected
-                in their boxes. Set <span class="mono">0</span> for no limit. Override it per account on the
+                How much a user can store, shares and boxes together. Set <span class="mono">0</span> for no limit. Override it per account on the
                 Users tab. Your own account is never capped.
             </div>
 
@@ -67,8 +63,7 @@
                 <label class="form-check-label" for="intwh">Allow box webhooks to reach internal addresses</label>
             </div>
             <div class="form-text mb-4">
-                Off by default, so a box webhook can't be pointed at a private/loopback address. Turn on
-                only if you post to an internal service (n8n, a Slack relay, Home Assistant) on your network.
+                Lets boxes notify something on your own network, like n8n or Home Assistant. Leave it off if you don't trust every user.
             </div>
 
             <button type="submit" class="btn btn-primary">Save</button>

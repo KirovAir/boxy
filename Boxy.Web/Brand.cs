@@ -11,6 +11,6 @@ public static class Brand
     {
         return string.IsNullOrWhiteSpace(page) || string.Equals(page, Name, StringComparison.OrdinalIgnoreCase)
             ? Name
-            : $"{page} - {Name}";
+            : $"{page} | {Name}";
     }
 }

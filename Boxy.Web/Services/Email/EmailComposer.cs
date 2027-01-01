@@ -31,11 +31,11 @@ public class EmailComposer(EmailRenderer renderer)
 
     public async Task<ComposedEmail> ExpiryReminderAsync(ExpiryReminderEmail m)
     {
-        var noun = m.Items.Count == 1 ? "item" : "items";
+        var noun = m.Items.Count == 1 ? "link" : "links";
         var html = await renderer.RenderAsync("ExpiryReminder", m);
-        var lines = string.Join("\n", m.Items.Select(i => $"  - {i.Name} ({i.Kind}) - deletes {i.DeletesOn}"));
-        var text = $"{m.Items.Count} {noun} in Boxy will be deleted soon:\n{lines}\n\nRestore anything you want to keep."
+        var lines = string.Join("\n", m.Items.Select(i => $"  - {i.Name} ({i.Kind}), {i.DeletesOn}"));
+        var text = $"These links have stopped working. The files will be deleted on the dates below, unless you keep them.\n\n{lines}"
                    + (m.Link is null ? "" : $"\n\nOpen your dashboard: {m.Link}");
-        return new ComposedEmail($"{m.Items.Count} {noun} in Boxy will be deleted soon", html, text);
+        return new ComposedEmail($"{m.Items.Count} expired {noun}, files will be deleted soon", html, text);
     }
 }

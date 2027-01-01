@@ -11,11 +11,11 @@
     {
         <tr>
             <td style="padding:4px 12px 4px 0;">@f.Name</td>
-            <td style="padding:4px 0;color:#6b6156;white-space:nowrap;">@Format.Bytes(f.Bytes)</td>
+            <td style="padding:4px 0;color:#5b6475;white-space:nowrap;">@Format.Bytes(f.Bytes)</td>
         </tr>
     }
 </table>
-<p style="margin:16px 0 0;color:#6b6156;font-size:13px;">@Model.Files.Count @noun, @total total.</p>
+<p style="margin:16px 0 0;color:#5b6475;font-size:13px;">@Model.Files.Count @noun, @total total.</p>
 @if (Model.Link is not null)
 {
     <partial name="~/Views/Emails/_EmailButton.cshtml" model='new EmailButton(Model.Link, "Open the box")'/>

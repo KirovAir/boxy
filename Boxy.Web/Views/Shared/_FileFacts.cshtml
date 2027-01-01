@@ -1,0 +1,15 @@
+@model MediaItem
+<span>@Format.Bytes(Model.SizeBytes)</span>
+@if (Format.Dimensions(Model.Width, Model.Height) is { Length: > 0 } dim)
+{
+    <span>@dim</span>
+}
+@if (Model.Kind is MediaKind.Video or MediaKind.Audio && Format.Duration(Model.DurationSeconds) is { Length: > 0 } dur)
+{
+    <span>@dur</span>
+}
+@if (Model.Status != MediaStatus.Ready)
+{
+    var (css, text) = MediaKinds.StatusTag(Model.Status);
+    <span class="tag @css">@T[text]</span>
+}

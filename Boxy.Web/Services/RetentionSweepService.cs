@@ -1,5 +1,7 @@
+using Boxy.Web.Extensions;
 using System.Globalization;
 using Boxy.Data;
+using Boxy.Data.Entities;
 using Boxy.Web.Models;
 
 namespace Boxy.Web.Services;
@@ -35,7 +37,7 @@ public class RetentionSweepService(
             {
                 logger.LogWarning(ex, "Retention sweep failed");
             }
-        } while (await SafeWaitAsync(timer, stoppingToken));
+        } while (await timer.WaitAsync(stoppingToken));
     }
 
     private async Task SweepAsync(CancellationToken ct)
@@ -56,17 +58,17 @@ public class RetentionSweepService(
         // Grace has elapsed once ExpiresAt + GraceDays <= now, i.e. ExpiresAt <= now - GraceDays.
         var cutoff = now.AddDays(-Retention.GraceDays);
 
-        var shares = await db.MediaItems
+        var shares = await db.MediaItems.AsNoTracking()
             .Where(m => m.BucketId == null && m.ExpiresAt != null && m.ExpiresAt <= cutoff)
             .ToListAsync(ct);
 
-        var boxes = await db.Buckets
+        var boxes = await db.Buckets.AsNoTracking()
             .Where(b => b.ExpiresAt != null && b.ExpiresAt <= cutoff)
             .ToListAsync(ct);
 
         var drops = boxes.Count == 0
             ? []
-            : await db.MediaItems
+            : await db.MediaItems.AsNoTracking()
                 .Where(m => m.BucketId != null && boxes.Select(b => b.Id).Contains(m.BucketId.Value))
                 .ToListAsync(ct);
 
@@ -75,27 +77,37 @@ public class RetentionSweepService(
             return;
         }
 
-        // Remove rows first (MediaLikes cascade at the DB level), then drop any now-unreferenced files.
-        foreach (var m in shares.Concat(drops))
+        // Rows first (MediaLikes cascade at the DB level), then any now-unreferenced files. Each delete checks
+        // the date again: its owner may have restored it since the query above.
+        var gone = new List<MediaItem>();
+        foreach (var m in shares)
         {
-            db.MediaItems.Remove(m);
+            if (await db.MediaItems.Where(x => x.Id == m.Id && x.ExpiresAt <= cutoff).ExecuteDeleteAsync(ct) > 0)
+            {
+                gone.Add(m);
+            }
         }
 
         foreach (var b in boxes)
         {
-            db.Buckets.Remove(b);
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            var inBox = drops.Where(m => m.BucketId == b.Id).ToList();
+            var ids = inBox.Select(m => m.Id).ToList();
+            if (await db.Buckets.Where(x => x.Id == b.Id && x.ExpiresAt <= cutoff).ExecuteDeleteAsync(ct) > 0)
+            {
+                await db.MediaItems.Where(m => ids.Contains(m.Id)).ExecuteDeleteAsync(ct);
+                gone.AddRange(inBox);
+            }
+
+            await tx.CommitAsync(ct);
         }
 
-        await db.SaveChangesAsync(ct);
-
-        foreach (var m in shares.Concat(drops))
+        foreach (var m in gone)
         {
             await MediaBlobs.DeleteUnreferencedAsync(db, storage, queue, m, ct);
         }
 
-        logger.LogInformation(
-            "Retention sweep removed {Shares} expired share(s) and {Boxes} box(es) with {Drops} drop-off file(s)",
-            shares.Count, boxes.Count, drops.Count);
+        logger.LogInformation("Retention sweep removed {Files} expired file(s)", gone.Count);
     }
 
     // Email owners once about content now in its grace window (link-off, not yet deleted), so they can
@@ -135,7 +147,7 @@ public class RetentionSweepService(
 
         foreach (var ownerId in ownerIds)
         {
-            if (!owners.TryGetValue(ownerId, out var address) || !LooksLikeEmail(address))
+            if (!owners.TryGetValue(ownerId, out var address) || !EmailAddress.IsPlausible(address))
             {
                 continue;
             }
@@ -170,24 +182,6 @@ public class RetentionSweepService(
             }
 
             logger.LogInformation("Reminded owner {Owner} of {Count} expiring item(s)", ownerId, mine.Count);
-        }
-    }
-
-    private static bool LooksLikeEmail(string email)
-    {
-        var at = email.IndexOf('@');
-        return at > 0 && email.IndexOf('.', at) > at + 1 && !email.EndsWith('.');
-    }
-
-    private static async Task<bool> SafeWaitAsync(PeriodicTimer timer, CancellationToken ct)
-    {
-        try
-        {
-            return await timer.WaitForNextTickAsync(ct);
-        }
-        catch (OperationCanceledException)
-        {
-            return false;
         }
     }
 

@@ -1,54 +1,55 @@
+@{
+    var path = Context.Request.Path;
+    var onBoxes = path.StartsWithSegments("/dashboard/buckets") || ViewData["Tab"] as string == "boxes";
+    var onShares = path.StartsWithSegments("/dashboard") && !onBoxes;
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>@Brand.Title(ViewData["Title"] as string)</title>
-    <meta name="robots" content="noindex"/>
-    <link rel="icon" type="image/png" href="/img/favicon.png" asp-append-version="true"/>
-    <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" asp-append-version="true"/>
-    <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" asp-append-version="true"/>
-    <link rel="stylesheet" href="/lib/bootstrap-icons/font/bootstrap-icons.min.css" asp-append-version="true"/>
-    <link rel="stylesheet" href="/css/custom.css" asp-append-version="true"/>
+    <partial name="_Head"/>
 </head>
 <body class="app-shell">
 <partial name="_Flash"/>
-@if (ViewData["HideNav"] as bool? != true)
-{
-    <nav class="navbar navbar-expand">
-        <div class="container">
-            <a class="navbar-brand" href="/dashboard" aria-label="Boxy">
-                <img src="/img/boxy-logo.png" alt="Boxy" class="brand-logo" asp-append-version="true"/>
-            </a>
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                <div class="ms-auto d-flex align-items-center gap-3">
+<header class="topbar">
+    <div class="container topbar__inner">
+        <a href="/dashboard">
+            <img src="/img/boxy-logo-on-dark.svg" alt="Boxy" class="brand-logo" asp-append-version="true"/>
+        </a>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <nav class="topbar__nav" aria-label="Main">
+                <a href="/dashboard" class="topbar__link @(onShares ? "is-active" : "")"
+                   aria-current="@(onShares ? "page" : null)">Shares</a>
+                <a href="/dashboard?tab=boxes" class="topbar__link @(onBoxes ? "is-active" : "")"
+                   aria-current="@(onBoxes ? "page" : null)">Boxes</a>
+            </nav>
+            <details class="menu ms-auto">
+                <summary class="account-btn" aria-label="Account menu">
+                    <i class="bi bi-person-circle fs-5" aria-hidden="true"></i>
+                    <span class="text-truncate d-none d-sm-inline">@User.Identity!.Name</span>
+                    <i class="bi bi-chevron-down small" aria-hidden="true"></i>
+                </summary>
+                <div class="menu__list">
+                    <a href="/account" class="menu__item"><i class="bi bi-person" aria-hidden="true"></i>Account</a>
                     @if (User.IsAdmin())
                     {
-                        <a href="/settings" class="navbar__link" title="Settings and users" aria-label="Settings">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <circle cx="12" cy="12" r="3"/>
-                                <path
-                                    d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                            </svg>
-                            <span>Settings</span>
-                        </a>
+                        <a href="/settings" class="menu__item"><i class="bi bi-gear" aria-hidden="true"></i>Settings</a>
                     }
-                    <a href="/account" class="navbar__user text-truncate" title="Your account">@User.Identity!.Name</a>
                     <form method="post" action="/logout">
                         @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-sm btn-outline-primary">Log out</button>
+                        <button type="submit" class="menu__item"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Log out</button>
                     </form>
                 </div>
-            }
-        </div>
-    </nav>
-}
+            </details>
+        }
+    </div>
+</header>
 <main class="container py-4">
     @RenderBody()
 </main>
-<partial name="_Footer"/>
 <script src="/js/boxy.js" asp-append-version="true"></script>
+<script src="/js/cat.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", false)
 </body>
 </html>

@@ -1,0 +1,5 @@
+@* Translations for boxy.js and upload.js, which look their English text up in here. English needs none. *@
+@if (CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "en")
+{
+    <script>window.BoxyTexts = @Json.Serialize(T.GetAllStrings(true).ToDictionary(s => s.Name, s => s.Value));</script>
+}

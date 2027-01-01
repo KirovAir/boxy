@@ -13,6 +13,8 @@
     if (!(window.XMLHttpRequest && window.Promise && Array.prototype.find
         && window.Blob && Blob.prototype.slice)) return;
 
+    var t = window.Boxy.t;
+
     var CHUNK = 16 * 1024 * 1024; // 16 MB - small, resumable requests that pass any sane reverse-proxy body limit
     var CONCURRENCY = 3;          // chunks in flight per file - enough to fill a pipe, few enough not to
     // collapse a thin mobile uplink. Six congested a cellular link into dropped chunks and starved the
@@ -140,9 +142,6 @@
             e.returnValue = '';
         }
     });
-
-    // If a previous upload was interrupted (phone locked, tab discarded), nudge the user to re-pick.
-    showResumeHint();
 
     function activeJobs() {
         return jobs.filter(function (j) {
@@ -280,12 +279,14 @@
                 reject(e);
                 return;
             }
+            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');   // a signed-out session answers 401, not a login page
             if (opts.accept) xhr.setRequestHeader('Accept', opts.accept);
             xhr.timeout = REQUEST_TIMEOUT;   // ontimeout below is dead code without this; a stalled probe/poll must not hang
             xhr.onload = function () {
                 var body = xhr.responseText;
                 resolve({
                     status: xhr.status,
+                    responseText: body,
                     ok: xhr.status >= 200 && xhr.status < 300,
                     text: function () {
                         return body;
@@ -330,10 +331,14 @@
         var one = pend.length === 1;
         resumeHintEl = document.createElement('div');
         resumeHintEl.className = 'alert alert-secondary py-2 small';
-        resumeHintEl.textContent = (one ? 'Unfinished upload: ' : 'Unfinished uploads: ') + names +
-            '. Pick the same ' + (one ? 'file' : 'files') + ' again to carry on where it left off.';
+        resumeHintEl.textContent = one
+            ? t('{0} didn’t finish. Choose it again to carry on where it stopped.', names)
+            : t('These didn’t finish: {0}. Choose them again to carry on where they stopped.', names);
         queueEl.parentNode.insertBefore(resumeHintEl, queueEl);
     }
+
+    // If a previous upload was interrupted (phone locked, tab discarded), nudge the user to re-pick.
+    showResumeHint();
 
     var maxBytes = parseInt(form.dataset.maxBytes || '0', 10);
 
@@ -353,10 +358,19 @@
                 tooBig.push(f.name);
                 continue;
             }
+            // Choosing a file that failed earlier is a retry of it, not a second upload.
+            var again = jobs.filter(function (j) {
+                return j.state === 'failed' && fileSig(j.file) === fileSig(f);
+            })[0];
+            if (again) {
+                again.file = f;
+                retry(again);
+                continue;
+            }
             var prev = recallUpload(f);   // same file picked again → resume its server-side parts
             var job = {
                 file: f, sent: 0, state: 'queued', el: null, rate: 0, lastT: 0, lastB: 0,
-                xhrs: [], loaded: {}, cancelled: false, error: null,
+                xhrs: [], run: 0, loaded: {}, cancelled: false, error: null,
                 uploadId: prev ? prev.uploadId : randomId(),
                 total: Math.max(1, Math.ceil(f.size / CHUNK)),
                 resume: !!prev
@@ -368,13 +382,16 @@
         }
         var notes = [];
         if (tooBig.length) {
-            var mb = Math.round(maxBytes / 1048576);
-            notes.push((tooBig.length === 1 ? '“' + tooBig[0] + '” is' : tooBig.length + ' files are')
-                + ' over the ' + mb + ' MB limit for this box and ' + (tooBig.length === 1 ? 'was' : 'were') + ' skipped.');
+            var limit = Math.round(maxBytes / 1048576) + ' MB';
+            notes.push(tooBig.length === 1
+                ? t('“{0}” is over the {1} limit and was skipped.', tooBig[0], limit)
+                : t('{0} files are over the {1} limit and were skipped.', tooBig.length, limit));
         }
         if (unreadable.length) {
-            notes.push((unreadable.length === 1 ? '“' + unreadable[0] + '” couldn’t be read' : unreadable.length + ' files couldn’t be read')
-                + ' (0 bytes). If it’s an iPhone photo or video stored in iCloud, open it once in Photos so it downloads to this device, then pick it again.');
+            notes.push((unreadable.length === 1
+                ? t('“{0}” is empty.', unreadable[0])
+                : t('{0} files are empty.', unreadable.length))
+                + ' ' + t('If it’s in iCloud, open it in Photos first, then choose it again.'));
         }
         if (notes.length) {
             showNotice(notes.join(' '));
@@ -486,7 +503,7 @@
                     sendChunk(job, idx).then(function () {
                         active--;
                         done++;
-                        if (job.cancelled) {
+                        if (job.cancelled || failed) {
                             resolve();
                             return;
                         }
@@ -496,6 +513,7 @@
                         if (!failed && !job.cancelled) {
                             failed = true;
                             job.state = 'failed';
+                            stopRequests(job);
                             updateJob(job);
                             resolve();
                         }
@@ -523,7 +541,7 @@
         return status === 507 || (status >= 400 && status < 500 && status !== 408 && status !== 429);
     }
 
-    // Exponential backoff with jitter, so six parallel chunks don't all retry on the same beat and
+    // Exponential backoff with jitter, so parallel chunks don't all retry on the same beat and
     // re-collapse a link that is only just back.
     function backoffMs(tries) {
         var base = Math.min(MAX_BACKOFF, 500 * Math.pow(2, tries));
@@ -559,11 +577,17 @@
     function sendChunk(job, idx) {
         var start = idx * CHUNK;
         var blob = job.file.slice(start, Math.min(start + CHUNK, job.file.size));
+        var run = job.run;
         return attempt(0);
+
+        // Cancelled, or failed on another chunk. A retry is a new run with its own requests.
+        function over() {
+            return job.cancelled || job.run !== run;
+        }
 
         function attempt(tries) {
             return new Promise(function (resolve, reject) {
-                if (job.cancelled) {
+                if (over()) {
                     resolve();
                     return;
                 }
@@ -592,6 +616,7 @@
                 }
 
                 xhr.open('POST', chunkUrl + '?uploadId=' + job.uploadId + '&index=' + idx);
+                xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
                 xhr.setRequestHeader('Content-Type', 'application/octet-stream');
                 job.xhrs.push(xhr);
                 xhr.upload.onprogress = function (e) {
@@ -617,7 +642,7 @@
                     if (isPermanent(xhr.status)) {
                         var body = errorOf(xhr);
                         if (body.restart) restart(job);
-                        job.error = body.error || null;
+                        job.error = body.error || refusal(xhr.status);
                         reject(new Error('chunk ' + idx + ' rejected'));
                         return;
                     }
@@ -634,14 +659,14 @@
                     disarm();
                     detach(job, xhr);
                     // A watchdog abort is a stall - retry it. A user cancel (job.cancelled) just stops.
-                    if (stalled && !job.cancelled) fail(0);
+                    if (stalled && !over()) fail(0);
                     else resolve();
                 };
                 arm();
                 xhr.send(blob);
 
                 function fail(minDelay) {
-                    if (job.cancelled) {
+                    if (over()) {
                         resolve();
                         return;
                     }
@@ -695,7 +720,7 @@
                     });
                 })
                 .catch(function () {
-                    return retryOr(tries, ask, 'Could not finish that upload.');
+                    return retryOr(tries, ask, t('The file was sent, but we couldn’t confirm it was saved. Try again.'));
                 });
         }
 
@@ -716,13 +741,13 @@
                     });
                 })
                 .catch(function () {
-                    return retryOr(tries, poll, 'Could not finish that upload.');
+                    return retryOr(tries, poll, t('The file was sent, but we couldn’t confirm it was saved. Try again.'));
                 });
         }
 
         function read(r) {
             if (r.status === 202) return {status: 'assembling'};
-            if (!r.ok && isPermanent(r.status)) return {status: 'error', error: null, gone: true};
+            if (!r.ok && isPermanent(r.status)) return {status: 'error', error: errorOf(r).error || refusal(r.status), gone: true};
             if (!r.ok) throw new Error('finalize http ' + r.status);
             return r.json();
         }
@@ -760,6 +785,10 @@
         }
     }
 
+    function refusal(status) {
+        return status === 401 ? t('You’re signed out. Sign in again, then choose the file.') : null;
+    }
+
     // The JSON body of a failed upload response, or {} when there isn't one.
     function errorOf(xhr) {
         try {
@@ -781,19 +810,23 @@
         rememberUpload(job);
     }
 
+    function stopRequests(job) {
+        job.run++;
+        job.xhrs.splice(0).forEach(function (x) {
+            try {
+                x.abort();
+            } catch (e) {
+            }
+        });
+    }
+
     function cancel(job) {
         // Once the server is assembling, the upload is out of our hands: deleting its parts would fail the
         // very file the user is waiting on. The server refuses the abort at that point too.
         if (job.state === 'done' || job.state === 'finishing') return;
         job.cancelled = true;
         job.state = 'cancelled';
-        job.xhrs.slice().forEach(function (x) {
-            try {
-                x.abort();
-            } catch (e) {
-            }
-        });
-        job.xhrs = [];
+        stopRequests(job);
         forgetUpload(job);
         if (job.uploadId) {
             try {
@@ -847,19 +880,35 @@
             '<span class="text-truncate job-name"></span>' +
             '<span class="d-flex align-items-center gap-2 flex-shrink-0">' +
             '<span class="small text-secondary job-state"></span>' +
-            '<button type="button" class="btn-close job-cancel" aria-label="Cancel"></button></span></div>' +
-            '<div class="progress my-1" style="height:6px;"><div class="progress-bar job-fill" style="width:0%"></div></div>' +
+            '<button type="button" class="btn btn-sm btn-light job-retry" hidden></button>' +
+            '<button type="button" class="btn-close job-cancel"></button></span></div>' +
+            '<div class="progress my-2"><div class="progress-bar job-fill"></div></div>' +
             '<div class="d-flex justify-content-between small text-secondary job-meta">' +
             '<span class="j-size"></span><span class="j-rate"></span></div>';
+        li.querySelector('.job-retry').textContent = t('Retry');
         li.querySelector('.job-name').textContent = job.file.name;
         li.querySelector('.j-size').textContent = fmtSize(job.file.size);
         li.querySelector('.job-cancel').addEventListener('click', function () {
-            if (job.state === 'failed' || job.state === 'cancelled') removeRow(job);
-            else cancel(job);
+            dismissOrCancel(job);
+        });
+        li.querySelector('.job-retry').addEventListener('click', function () {
+            retry(job);
         });
         job.el = li;
         queueEl.appendChild(li);
         updateJob(job);
+    }
+
+    // A dismissed failure no longer counts, in the totals or as a reason not to reload.
+    function dismissOrCancel(job) {
+        if (job.state !== 'failed') {
+            cancel(job);
+            return;
+        }
+        job.state = 'cancelled';
+        forgetUpload(job);
+        removeRow(job);
+        if (!running) finishSweep();
     }
 
     function updateJob(job) {
@@ -872,9 +921,9 @@
             (job.state === 'failed' ? ' bg-danger' : job.state === 'finishing' ? ' progress-bar-striped progress-bar-animated' : '');
         var st = el.querySelector('.job-state');
         st.className = 'small job-state ' + (job.state === 'failed' ? 'text-danger' : 'text-secondary');
-        st.textContent = job.state === 'failed' ? 'Failed'
-            : job.state === 'finishing' ? 'Finishing…'
-                : job.state === 'queued' ? 'Queued'
+        st.textContent = job.state === 'failed' ? t('Failed')
+            : job.state === 'finishing' ? t('Saving…')
+                : job.state === 'queued' ? t('Waiting')
                     : pct + '%';
         // The rate slot doubles as the place to say why a file failed, when the server told us.
         var rate = el.querySelector('.j-rate');
@@ -882,10 +931,12 @@
         rate.textContent = job.state === 'failed' && job.error ? job.error
             : job.state === 'uploading' && job.rate ? fmtRate(job.rate)
                 : '';
+        el.querySelector('.job-retry').hidden = job.state !== 'failed';
         var x = el.querySelector('.job-cancel');
         if (x) {
             x.hidden = job.state === 'finishing';   // nothing left to cancel once the server has the bytes
-            x.title = job.state === 'failed' ? 'Dismiss' : 'Cancel';
+            x.title = job.state === 'failed' ? t('Dismiss') : t('Cancel');
+            x.setAttribute('aria-label', x.title);
         }
     }
 
@@ -915,8 +966,8 @@
         var eta = rate > 0 ? (total - sent) / rate : 0;
         readoutEl.className = 'alert alert-secondary py-2 small';
         readoutEl.textContent = fmtSize(sent) + ' / ' + fmtSize(total) +
-            (rate ? ', ' + fmtRate(rate) + ', ' + fmtEta(eta) + ' left' : '') +
-            (pending > 1 ? ', ' + pending + ' files' : '');
+            (rate ? ', ' + fmtRate(rate) + ', ' + t('{0} left', fmtEta(eta)) : '') +
+            (pending > 1 ? ', ' + t('{0} files', pending) : '');
     }
 
     function finishSweep() {
@@ -933,10 +984,7 @@
         // "tap to retry" affordance. The flag stays set in that case and the next clean sweep (e.g. after a
         // successful retry) consumes it, so the stale card is refreshed as soon as the errors are cleared.
         if (reloadWhenDone && !failed) {
-            reloadWhenDone = false;
-            setTimeout(function () {
-                location.reload();
-            }, 900);
+            reloadSoon();
             return;
         }
         if (done === 0 && failed === 0) {
@@ -945,8 +993,8 @@
         }
         readoutEl.className = 'alert py-2 small ' + (failed ? 'alert-warning' : 'alert-success');
         readoutEl.textContent = failed
-            ? done + ' uploaded, ' + failed + ' failed. Tap ↻ to retry'
-            : 'Uploaded ' + done + ' file' + (done === 1 ? '' : 's') + '.';
+            ? t('{0} uploaded, {1} failed.', done, failed)
+            : done === 1 ? t('1 file uploaded.') : t('{0} files uploaded.', done);
         if (!failed) {
             jobs = jobs.filter(function (j) {
                 return j.state !== 'done';
@@ -955,9 +1003,21 @@
                 if (!activeJobs().length && readoutEl) readoutEl.className = 'alert py-2 small d-none';
             }, 5000);
         }
-        if (!failed && form.dataset.reload) setTimeout(function () {
-            location.reload();
+        if (!failed && form.dataset.reload) reloadSoon();
+    }
+
+    // Leaves a moment to read the result. Anything picked in the meantime comes first; its own sweep reloads.
+    function reloadSoon() {
+        reloadWhenDone = true;
+        setTimeout(function () {
+            if (!busyOrFailed()) location.reload();
         }, 900);
+    }
+
+    function busyOrFailed() {
+        return activeJobs().length > 0 || jobs.some(function (j) {
+            return j.state === 'failed';
+        });
     }
 
     function onUploaded(res) {
@@ -992,17 +1052,17 @@
             var f = ev.target.closest('.del-mine');
             if (!f) return;
             ev.preventDefault();
-            window.Boxy.confirm('Delete this upload? This can’t be undone.').then(function (ok) {
+            window.Boxy.confirm(t('Delete this file? This can’t be undone.')).then(function (ok) {
                 if (!ok) return;
                 request('POST', f.action).then(function (r) {
                     if (r.ok) {
                         var li = f.closest('li');
                         if (li) li.remove();
                     } else {
-                        showNotice('Couldn’t delete that upload. Please try again.');
+                        showNotice(t('The file couldn’t be deleted. Try again.'));
                     }
                 }).catch(function () {
-                    showNotice('Couldn’t delete that upload - check your connection and try again.');
+                    showNotice(t('The file couldn’t be deleted. Check your connection and try again.'));
                 });
             });
         });
@@ -1017,17 +1077,15 @@
         });
     }
 
-    // Anything on this page still converting - a drop-off row or a dashboard share card - gets watched.
-    if (document.querySelector('[data-status="processing"][data-slug]')) {
-        startPolling();
-    }
-
     // Poll anything still converting until it goes terminal, so a row flips to its poster without a
     // reload. Deliberately not scoped to the drop-off list any more: the dashboard's share cards carry the
     // same two attributes and need this more, because an H.265 upload used to be a stream copy that
     // finished in seconds and is now a full encode that can run for minutes.
     var pollTimer = null;
     var reloadWhenDone = false;
+    if (document.querySelector('[data-status="processing"][data-slug]')) {
+        startPolling();
+    }
 
     function startPolling() {
         if (pollTimer) return;
@@ -1061,8 +1119,7 @@
             // it here, a background conversion finishing mid-upload would tear the page down under an
             // in-flight chunked file. While an upload is active the reload is deferred to finishSweep, which
             // fires (and reloads) the moment that upload finishes.
-            if (reloadWhenDone && !activeJobs().length) {
-                reloadWhenDone = false;
+            if (reloadWhenDone && !busyOrFailed()) {
                 window.location.reload();
             }
 
@@ -1100,16 +1157,6 @@
         var i = job.xhrs.indexOf(xhr);
         if (i >= 0) job.xhrs.splice(i, 1);
     }
-
-    // Expose retry for failed rows (the cancel button becomes a dismiss; double-tap name to retry).
-    queueEl.addEventListener('click', function (ev) {
-        var li = ev.target.closest('.list-group-item');
-        if (!li) return;
-        var job = jobs.find(function (j) {
-            return j.el === li;
-        });
-        if (job && job.state === 'failed' && !ev.target.closest('.job-cancel')) retry(job);
-    });
 
     // An opaque routing token, not a secret. Prefer crypto for a good spread, but fall back to Math.random
     // when crypto is missing (very old/stripped engines, some privacy webviews) so that picking a file can

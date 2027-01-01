@@ -1,0 +1,150 @@
+@model BucketDetailViewModel
+@{
+    var box = Model.Bucket;
+    ViewData["Title"] = box.Name;
+    var header = new PageHeader
+    {
+        Title = box.Name,
+        Back = true,
+        BackHref = "/dashboard?tab=boxes",
+        BackLabel = "Boxes",
+        Tags = box.IsOpen ? [] : [("Closed", "tag--bad")]
+    };
+    var boxUrl = $"{Model.BaseUrl}/u/{box.Slug}";
+    var hasEmail = Model.OwnerEmail?.Contains('@') == true;
+    var notify = (box.EmailOnDrop, !string.IsNullOrEmpty(box.WebhookUrl)) switch
+    {
+        (true, true) => "Email, webhook",
+        (true, false) => "Email",
+        (false, true) => "Webhook",
+        _ => "Off"
+    };
+    // Narrowed by anything, a type chip or an uploader.
+    var filtered = !Model.Filter.IsEmpty || Model.ActiveUploader is not null;
+}
+<partial name="_PageHeader" model="header"/>
+
+<div class="split">
+    <section class="split__main">
+        @if (Model.Files.Total > 0 || filtered)
+        {
+            <div class="section-head">
+                <partial name="_FilterBar" model='new FilterBarVm(Model.Filter, Model.KindCounts, "t", "p")'/>
+                <div class="d-flex gap-2">
+                    <partial name="_SortBar" model='new SortBarVm(MediaSort.Files, Model.Files.Sort, "s", "p")'/>
+                    @* Always the whole box, whatever the filter says. *@
+                    <a href="/dashboard/buckets/@box.Id/download-all" class="btn btn-sm btn-light">Download all</a>
+                </div>
+            </div>
+        }
+        @if (Model.ActiveUploader is { } who)
+        {
+            <p class="d-flex align-items-center gap-2 flex-wrap">
+                <span>Only files from</span>
+                <partial name="_UploaderChip" model="who"/>
+                <a href="@Context.Request.UrlWith(("u", null), ("p", "1"))">Show everyone</a>
+            </p>
+        }
+        @if (Model.Files.Total == 0)
+        {
+            <partial name="_EmptyState" model='filtered ? "No files match this filter." : "Nothing here yet."'/>
+        }
+        else
+        {
+            <div data-bulk>
+                <partial name="_BulkBar"
+                         model='new BulkBarVm { ReturnUrl = Context.Request.Path + Context.Request.QueryString, ShowDownload = true, DeleteConfirm = "Delete the selected files? This can’t be undone." }'/>
+                <ul class="list-group">
+                    @foreach (var m in Model.Files.Items)
+                    {
+                        <partial name="_DropFileRow" model='new DropFileRow(m, UploaderKey: "u", PageKey: "p")'/>
+                    }
+                </ul>
+                <partial name="_Pager" model='PagerVm.For(Model.Files, "p", "files")'/>
+                @if (Model.Files.Items.Any(m => m.UploaderIp is { Length: > 0 }))
+                {
+                    <partial name="_GeoAttribution"/>
+                }
+            </div>
+        }
+    </section>
+
+    <div class="split__link">
+        <a href="@boxUrl" target="_blank" class="link-field mb-2">@boxUrl</a>
+        <div class="d-flex gap-2 mb-4">
+            <button type="button" class="btn btn-primary flex-grow-1" data-copy="@boxUrl">Copy link</button>
+            <form method="post" action="/dashboard/buckets/@box.Id/toggle">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-light">@(box.IsOpen ? "Close box" : "Reopen box")</button>
+            </form>
+        </div>
+        @if (box.ExpiresAt is not null)
+        {
+            <form method="post" action="/dashboard/buckets/@box.Id/keep" class="d-flex align-items-center gap-2 mb-4">
+                @Html.AntiForgeryToken()
+                <partial name="_ExpiryBadge" model="box.ExpiresAt"/>
+                <button type="submit" class="btn btn-sm btn-light">@(Retention.IsExpired(box.ExpiresAt, DateTime.UtcNow) ? "Restore" : "Keep longer")</button>
+            </form>
+        }
+
+    </div>
+
+    <aside>
+        <details class="fold">
+            <summary>Notifications <span class="fold__value">@notify</span></summary>
+            <form method="post" action="/dashboard/buckets/@box.Id/notifications" class="fold__body">
+                @Html.AntiForgeryToken()
+                <div class="form-check form-switch">
+                    <input type="checkbox" name="emailOnDrop" value="true" class="form-check-input" id="emailondrop"
+                           role="switch" checked="@box.EmailOnDrop" disabled="@(!hasEmail)"/>
+                    <label class="form-check-label" for="emailondrop">Email me when files come in</label>
+                </div>
+                <div class="form-text mb-3">@(hasEmail ? $"Goes to {Model.OwnerEmail}, one message per batch." : "Add an email address to your account first.")</div>
+                <label class="form-label" for="webhookurl">Webhook URL</label>
+                <input type="url" name="webhookUrl" id="webhookurl" class="form-control"
+                       placeholder="https://example.com/hook" value="@box.WebhookUrl"/>
+                <div class="form-text mb-3">Receives a JSON summary, for Slack, n8n or your own service.</div>
+                <button type="submit" class="btn btn-sm btn-light">Save notifications</button>
+            </form>
+        </details>
+
+        <details class="fold">
+            <summary>Who sees the files <span class="fold__value">@(box.SharedView ? "Everyone" : "Only you")</span></summary>
+            <form method="post" action="/dashboard/buckets/@box.Id/sharing" class="fold__body">
+                @Html.AntiForgeryToken()
+                <div class="form-check form-switch">
+                    <input type="checkbox" name="sharedView" value="true" class="form-check-input" id="sharedview"
+                           role="switch" checked="@box.SharedView"/>
+                    <label class="form-check-label" for="sharedview">Let visitors see everyone's files</label>
+                </div>
+                <div class="form-text mb-3">Anyone with the link can then view and download them. Visitors can only delete what they sent themselves.</div>
+                <button type="submit" class="btn btn-sm btn-light">Save</button>
+            </form>
+        </details>
+
+        <details class="fold">
+            <summary>Videos <span class="fold__value">@ConversionProfiles.Label(box.DefaultProfile ?? ConversionProfiles.BoxFallback)</span></summary>
+            <form method="post" action="/dashboard/buckets/@box.Id/conversion" class="fold__body">
+                @Html.AntiForgeryToken()
+                <select name="profile" id="boxprofile" class="form-select mb-1" aria-label="What happens to videos">
+                    <option value="" selected="@(box.DefaultProfile is null)">@ConversionProfiles.Label(ConversionProfiles.BoxFallback) (default)</option>
+                    @foreach (var p in ConversionProfiles.Choices)
+                    {
+                        <option value="@p" selected="@(p == box.DefaultProfile)">@ConversionProfiles.Label(p)</option>
+                    }
+                </select>
+                <partial name="_ConversionHelp" model='new ConversionHelpVm { SelectId = "boxprofile", Selected = box.DefaultProfile ?? ConversionProfiles.BoxFallback, EmptyMeans = ConversionProfiles.BoxFallback }'/>
+                <button type="submit" class="btn btn-sm btn-light mt-3">Save</button>
+            </form>
+        </details>
+
+        <div class="fold pt-3">
+            <form method="post" action="/dashboard/buckets/@box.Id/delete"
+                  data-confirm="Delete “@box.Name”? Its link stops working. Files already in it are kept."
+                  data-confirm-title="Delete box" data-confirm-label="Delete box">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete box</button>
+            </form>
+        </div>
+    </aside>
+</div>

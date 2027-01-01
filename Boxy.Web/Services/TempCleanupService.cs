@@ -1,3 +1,4 @@
+using Boxy.Web.Extensions;
 namespace Boxy.Web.Services;
 
 /// <summary>
@@ -19,18 +20,6 @@ public class TempCleanupService(IBlobStore storage, ILogger<TempCleanupService> 
             {
                 logger.LogWarning(ex, "Periodic temp cleanup failed");
             }
-        } while (await SafeWaitAsync(timer, stoppingToken));
-    }
-
-    private static async Task<bool> SafeWaitAsync(PeriodicTimer timer, CancellationToken ct)
-    {
-        try
-        {
-            return await timer.WaitForNextTickAsync(ct);
-        }
-        catch (OperationCanceledException)
-        {
-            return false;
-        }
+        } while (await timer.WaitAsync(stoppingToken));
     }
 }

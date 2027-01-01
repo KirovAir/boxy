@@ -1,12 +1,14 @@
 @{
     var active = ViewData["SettingsTab"] as string;
+    var tabs = new (string Key, string Path, string Label)[]
+    {
+        ("platform", "", "General"), ("users", "/users", "Users"), ("email", "/email", "Email"), ("video", "/video", "Video"),
+        ("stats", "/stats", "Statistics"), ("server", "/server", "Server")
+    };
 }
-@* Sub-nav for the admin platform area, styled like the dashboard tabs. *@
-<div class="admin-tabs mb-4">
-    <a href="/settings" class="admin-tab @(active == "platform" ? "is-active" : "")">Platform</a>
-    <a href="/settings/users" class="admin-tab @(active == "users" ? "is-active" : "")">Users</a>
-    <a href="/settings/email" class="admin-tab @(active == "email" ? "is-active" : "")">Email</a>
-    <a href="/settings/video" class="admin-tab @(active == "video" ? "is-active" : "")">Video</a>
-    <a href="/settings/stats" class="admin-tab @(active == "stats" ? "is-active" : "")">Statistics</a>
-    <a href="/settings/server" class="admin-tab @(active == "server" ? "is-active" : "")">Server setup</a>
-</div>
+<nav class="subnav" aria-label="Settings">
+    @foreach (var (key, path, label) in tabs)
+    {
+        <a href="/settings@(path)" class="subnav__link @(active == key ? "is-active" : "")" aria-current="@(active == key ? "page" : null)">@label</a>
+    }
+</nav>

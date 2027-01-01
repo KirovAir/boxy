@@ -1,10 +1,9 @@
 @model ViewLogViewModel
 @{
-    ViewData["Title"] = "Views · " + Model.Item.Title;
+    ViewData["Title"] = "Views of " + Model.Item.Title;
     var header = new PageHeader
     {
         Title = "Views",
-        Icon = PageIcon.Share,
         Back = true,
         BackHref = $"/dashboard/media/{Model.Item.Id}",
         BackLabel = "Back to the share"
@@ -47,7 +46,7 @@
                             <span class="text-secondary">Countries</span>
                             @foreach (var g in countries.Take(5))
                             {
-                                <span class="view-chip">@Format.Flag(g.Key) @Format.CountryName(g.Key) · @g.Count()</span>
+                                <span class="view-chip">@Format.Flag(g.Key) @Format.CountryName(g.Key) <b>@g.Count()</b></span>
                             }
                             @if (countries.Count > 5)
                             {
@@ -61,7 +60,7 @@
                             <span class="text-secondary">Providers</span>
                             @foreach (var g in providers.Take(5))
                             {
-                                <span class="view-chip">@g.Key · @g.Count()</span>
+                                <span class="view-chip">@g.Key <b>@g.Count()</b></span>
                             }
                             @if (providers.Count > 5)
                             {
@@ -85,7 +84,7 @@
                         <div class="small text-secondary mono">
                             @foreach (var v in day.OrderBy(t => t.At))
                             {
-                                var hover = string.Join(" · ", new[] { v.Ip ?? "IP unknown", v.Geo.Place, v.Geo.Provider }
+                                var hover = string.Join(", ", new[] { v.Ip ?? "IP unknown", v.Geo.Place, v.Geo.Provider }
                                     .Where(s => !string.IsNullOrEmpty(s)));
                                 @* Whole seconds only: Safari's Date() rejects the 7-digit fraction of "o". *@
                                 <span class="view-chip" title="@hover" tabindex="0" role="button"

@@ -1,10 +1,13 @@
 @model SortBarVm
-@* The sort links for one list. Selecting a sort resets that list's page to 1 and preserves every other
-   query key (including the active filter) via UrlWith. *@
-<div class="sortbar">
-    @foreach (var (key, label) in Model.Options)
-    {
-        <a class="sort-link @(Model.Active == key ? "is-active" : "")"
-           href="@Context.Request.UrlWith((Model.SortKey, key), (Model.PageKey, "1"))">@label</a>
-    }
-</div>
+@{ var active = Model.Options.FirstOrDefault(o => o.Key == Model.Active) ?? Model.Options[0]; }
+@* Picking a sort resets that list's page to 1 and keeps every other query key, the filter included. *@
+<details class="menu">
+    <summary class="btn btn-sm btn-light">Sort: @active.Label <i class="bi bi-chevron-down small" aria-hidden="true"></i></summary>
+    <div class="menu__list">
+        @foreach (var (key, label) in Model.Options)
+        {
+            <a class="menu__item @(key == active.Key ? "fw-bold" : "")" aria-current="@(key == active.Key ? "true" : null)"
+               href="@Context.Request.UrlWith((Model.SortKey, key), (Model.PageKey, "1"))">@label</a>
+        }
+    </div>
+</details>

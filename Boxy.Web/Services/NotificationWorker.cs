@@ -1,3 +1,4 @@
+using Boxy.Web.Extensions;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -34,7 +35,7 @@ public class NotificationWorker(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(Interval);
-        while (await SafeWaitAsync(timer, stoppingToken))
+        while (await timer.WaitAsync(stoppingToken))
         {
             try
             {
@@ -108,6 +109,13 @@ public class NotificationWorker(
 
         if (db.ChangeTracker.HasChanges())
         {
+            // The owner may have pointed the webhook elsewhere while this was sending. That reset its mark, keep it.
+            var urlNow = await db.Buckets.Where(b => b.Id == boxId).Select(b => b.WebhookUrl).FirstOrDefaultAsync(ct);
+            if (urlNow != box.WebhookUrl)
+            {
+                db.Entry(box).Property(b => b.WebhookNotifiedAt).IsModified = false;
+            }
+
             await db.SaveChangesAsync(ct);
         }
     }
@@ -202,7 +210,7 @@ public class NotificationWorker(
     private async Task<bool> SendEmailAsync(Bucket box, IReadOnlyList<DropSummary> drops, CancellationToken ct)
     {
         var to = box.Owner?.Email;
-        if (string.IsNullOrWhiteSpace(to) || !LooksLikeEmail(to))
+        if (string.IsNullOrWhiteSpace(to) || !EmailAddress.IsPlausible(to))
         {
             logger.LogWarning("Box {Box}: email on but owner has no valid address; skipping", box.Id);
             return true;
@@ -223,12 +231,6 @@ public class NotificationWorker(
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         return (await db.GetSettingsAsync<PlatformSettings>(ct)).AllowInternalWebhooks;
-    }
-
-    private static bool LooksLikeEmail(string email)
-    {
-        var at = email.IndexOf('@');
-        return at > 0 && email.IndexOf('.', at) > at + 1 && !email.EndsWith('.');
     }
 
     /// <summary>Guard against SSRF: only http(s), and (unless the admin opted in) never a target that
@@ -276,18 +278,6 @@ public class NotificationWorker(
 
         // IPv6 unique-local (fc00::/7).
         return ip.AddressFamily == AddressFamily.InterNetworkV6 && (ip.GetAddressBytes()[0] & 0xFE) == 0xFC;
-    }
-
-    private static async Task<bool> SafeWaitAsync(PeriodicTimer timer, CancellationToken ct)
-    {
-        try
-        {
-            return await timer.WaitForNextTickAsync(ct);
-        }
-        catch (OperationCanceledException)
-        {
-            return false;
-        }
     }
 
     private record DropSummary(string OriginalFileName, long SizeBytes, DateTime CreatedDate);

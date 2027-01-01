@@ -1,470 +1,710 @@
-/* ==========================================================================
-   Boxy - "Kraft & Tape" theme
-   A storage-box identity: kraft-cardboard surfaces, ink-brown text, a
-   packing-tape blue accent, and rubber-stamp status labels. Buckets are boxes
-   (taped shut); videos and drop-offs are the contents.
-   ========================================================================== */
+/* Boxy. White paper, ink, and one orange. The orange only ever marks the brand, the place you
+   drop files, and the main action on a page. */
+
+@font-face {
+    font-family: "Mona Sans";
+    src: url("/lib/mona-sans/mona-sans-latin-wdth-normal.woff2") format("woff2");
+    font-weight: 200 900;
+    font-stretch: 75% 125%;
+    font-display: swap;
+    unicode-range: U+20-7E, U+A0-AC, U+AE-B4, U+B6-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-304, U+308-309, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212;
+}
+
+@font-face {
+    font-family: "Mona Sans";
+    src: url("/lib/mona-sans/mona-sans-latin-ext-wdth-normal.woff2") format("woff2");
+    font-weight: 200 900;
+    font-stretch: 75% 125%;
+    font-display: swap;
+    unicode-range: U+100-130, U+132-151, U+154-17E, U+192, U+1A0-1A1, U+1AF-1B0, U+1E6-1E7, U+218-21B, U+237, U+1E80-1E85, U+1E9E, U+1EF2-1EF9;
+}
 
 :root {
-    /* Kraft surfaces */
-    --kraft-page: #f3ead8; /* the cardboard the app sits on */
-    --kraft-card: #fbf6ea; /* box interior - cards, panels */
-    --kraft-sub: #efe4cf; /* recessed / muted panels */
-    --kraft-flap: #ecdcbe; /* the closed box-flap tone */
-    --kraft-line: #dcc7a0; /* hairline / border */
-    --kraft-edge: #cbb488; /* stronger box edge */
+    --paper: #fff;
+    --ground: #fff5e3; /* the page itself, white sits on top of it */
+    --mist: #ffe8c4; /* recessed fills: thumbs, soft buttons, panels */
+    --mist-deep: #ffdba3;
+    --line: #efdcba;
+    --ink: #151b26;
+    --ink-soft: #5f5a54;
+    --orange: #ff9f0a;
+    --orange-deep: #f08c00;
+    --amber-text: #9a5700; /* orange dark enough to read on white */
+    --good: #1f7a4d;
+    --bad: #c4302b;
 
-    /* Ink */
-    --ink: #2a2018; /* body text - dark bistre */
-    --ink-soft: #6e5d48; /* secondary text, warm */
-    --ink-faint: #9a876c; /* tertiary / placeholders */
+    --radius: 14px;
+    --radius-sm: 9px;
+    --pop-shadow: 0 1px 2px #151b2614, 0 12px 32px #151b2624;
 
-    /* Brand + accents */
-    --brand: #f5a623; /* amber - matches the boxy wordmark & mascot */
-    --brand-deep: #bd7811; /* deeper amber for text on kraft */
-    --tape: #2e68d8; /* packing-tape blue - interactive */
-    --tape-deep: #1f4eae;
-    --tape-wash: #2e68d81f; /* translucent tape fill */
-    --open: #4e7a3a; /* kraft-tuned green */
-    --stamp: #b23a2e; /* stamp red - closed / alert */
+    --sans: "Mona Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, "Cascadia Mono", "Roboto Mono", monospace;
 
-    /* Type */
-    --sans: "Inter var", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    --mono: ui-monospace, "SF Mono", "SFMono-Regular", "Menlo", "Cascadia Mono", "Roboto Mono", monospace;
-
-    /* Bootstrap remap - page */
-    --bs-body-bg: var(--kraft-page);
+    --bs-body-bg: var(--ground);
     --bs-body-color: var(--ink);
+    --bs-body-font-size: .9375rem;
     --bs-secondary-color: var(--ink-soft);
-    --bs-secondary-bg: var(--kraft-sub);
-    --bs-tertiary-bg: var(--kraft-sub);
-    --bs-border-color: var(--kraft-line);
-    --bs-border-color-translucent: #2a201820;
+    --bs-secondary-bg: var(--mist);
+    --bs-tertiary-bg: var(--mist);
+    --bs-border-color: var(--line);
+    --bs-border-color-translucent: var(--line);
     --bs-emphasis-color: var(--ink);
     --bs-heading-color: var(--ink);
-    --bs-link-color: var(--tape);
-    --bs-link-hover-color: var(--tape-deep);
-    --bs-link-color-rgb: 46, 104, 216;
-    --bs-link-hover-color-rgb: 31, 78, 174;
+    --bs-link-color-rgb: 21, 27, 38;
+    --bs-link-hover-color-rgb: 154, 87, 0;
     --bs-font-sans-serif: var(--sans);
+    --bs-font-monospace: var(--mono);
+    --bs-primary-rgb: 255, 159, 10;
+    --bs-success-rgb: 31, 122, 77;
+    --bs-danger-rgb: 196, 48, 43;
+    --bs-border-radius: var(--radius-sm);
+    --bs-border-radius-sm: 8px;
+}
 
-    /* Bootstrap semantic RGBs (badges/alerts that remain) */
-    --bs-primary: var(--tape);
-    --bs-primary-rgb: 46, 104, 216;
-    --bs-success-rgb: 78, 122, 58;
-    --bs-danger-rgb: 178, 58, 46;
-    --bs-secondary-rgb: 110, 93, 72;
-
-    --bs-border-radius: .6rem;
-    --bs-border-radius-sm: .4rem;
+/* Pages fade into each other instead of flashing white */
+@view-transition {
+    navigation: auto;
 }
 
 body {
-    background-color: var(--kraft-page);
-    color: var(--ink);
-    font-family: var(--sans);
     -webkit-font-smoothing: antialiased;
-    letter-spacing: -0.01em;
+}
+
+body.app-shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+body.app-shell > main {
+    flex: 1 0 auto;
+}
+
+@media (min-width: 1200px) {
+    .container {
+        max-width: 1200px;
+    }
 }
 
 h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
-    color: var(--ink);
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-weight: 650;
+    letter-spacing: -.015em;
+}
+
+h1, .h1 {
+    font-size: 1.75rem;
+    font-weight: 750;
+    font-stretch: 112%;
+    letter-spacing: -.025em;
+}
+
+h2, .h2 {
+    font-size: 1.125rem;
+}
+
+h3, .h3 {
+    font-size: 1rem;
 }
 
 a {
-    text-underline-offset: 2px;
+    text-decoration-color: #151b2640;
+    text-underline-offset: 3px;
 }
 
-/* Warm secondary text everywhere */
+:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
 .text-secondary {
     color: var(--ink-soft) !important;
 }
 
-.text-white-50 {
-    color: #fbf6ea88 !important;
-}
-
-/* Monospace utility for slugs, sizes, tracking-number-ish data */
-.mono, .u-mono {
+.mono {
     font-family: var(--mono);
-    letter-spacing: 0;
+    font-size: .92em;
 }
 
-/* ── Nav / brand: an elevated kraft label, lifted off the page ─────────────── */
-.navbar {
-    background: var(--kraft-card) !important;
-    border-bottom: 1px solid var(--kraft-line);
-    box-shadow: 0 3px 12px #2a201814;
-    padding: .7rem 0;
+summary {
+    cursor: pointer;
 }
 
-.navbar .navbar-brand,
-.brand {
-    display: inline-flex;
+/* ── Top bar ─────────────────────────────────────────────────────────────── */
+.topbar {
+    background: var(--ink);
+    color: #fff;
+}
+
+.topbar__inner {
+    display: flex;
     align-items: center;
-    gap: .55rem;
+    gap: 1.75rem;
+    height: 4rem;
+}
+
+.topbar__nav {
+    display: flex;
+    align-self: stretch;
+    gap: 1.5rem;
+}
+
+.topbar__link {
+    display: flex;
+    align-items: center;
+    color: #ffffffb3;
+    font-weight: 550;
+    text-decoration: none;
+    border-block: 3px solid transparent;
+}
+
+.topbar__link:hover {
+    color: #fff;
+}
+
+.topbar__link.is-active {
+    color: #fff;
+    border-bottom-color: var(--orange);
+}
+
+.brand-logo {
+    display: block;
+    height: 26px;
+    width: auto;
+}
+
+/* ── Menus: a <details> with a popup list, closed from boxy.js ───────────── */
+.menu {
+    position: relative;
+}
+
+.menu > summary {
+    list-style: none;
+}
+
+.menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+.menu__list {
+    position: absolute;
+    right: 0;
+    top: calc(100% + .35rem);
+    z-index: 20;
+    min-width: 11rem;
+    padding: .35rem;
+    background: var(--paper);
+    border-radius: 12px;
+    box-shadow: var(--pop-shadow);
+}
+
+.menu__item {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    width: 100%;
+    padding: .5rem .65rem;
+    border: 0;
+    border-radius: 8px;
+    background: none;
     color: var(--ink);
-    font-weight: 800;
-    letter-spacing: .02em;
-    font-size: 1.15rem;
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
 }
 
-.navbar .brand-logo {
-    height: 27px;
+.menu__item:hover, .menu__item:focus-visible {
+    background: var(--mist);
+    color: var(--ink);
 }
 
-/* scoped: leaves the login wordmark size alone */
-.navbar__link {
+.menu__item--danger, .menu__item--danger:hover {
+    color: var(--bad);
+}
+
+.account-btn {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    max-width: 14rem;
+    font-weight: 550;
+}
+
+/* ── Page header ─────────────────────────────────────────────────────────── */
+.page-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem .75rem;
+    margin: .75rem 0 1.5rem;
+}
+
+.page-head h1 {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.quota {
+    width: 13rem;
+    margin-left: auto;
+}
+
+.back-link {
     display: inline-flex;
     align-items: center;
     gap: .35rem;
     color: var(--ink-soft);
     text-decoration: none;
-    font-weight: 600;
-    font-size: .9rem;
 }
 
-.navbar__link:hover {
-    color: var(--tape-deep);
-}
-
-.navbar__link svg {
-    display: block;
-    flex: none;
-}
-
-.navbar__user {
-    color: var(--ink-soft);
-    font-size: .85rem;
-    max-width: 12rem;
-    text-decoration: none;
-}
-
-.navbar__user:hover {
-    color: var(--tape-deep);
-}
-
-/* On a narrow phone the brand, an admin's Settings link, the username and Log out crowd one navbar row.
-   Drop the Settings label to its icon (the link keeps its aria-label) and let the username take less room,
-   so nothing spills off the edge. */
-@media (max-width: 460px) {
-    .navbar__link span {
-        display: none;
-    }
-
-    .navbar__user {
-        max-width: 6rem;
-    }
-}
-
-.brand__mark {
-    color: var(--brand);
-    flex: none;
-}
-
-.brand__mark svg {
-    display: block;
-}
-
-/* Brand wordmark + mascot images */
-.brand-logo {
-    display: block;
-    height: 30px;
-    width: auto;
-}
-
-.brand-logo--lg {
-    height: 40px;
-}
-
-.mascot {
-    display: block;
-    width: 128px;
-    max-width: 45vw;
-    height: auto;
-}
-
-.mascot--sm {
-    width: 84px;
-}
-
-/* Box-cat chasing a ball of wool - big on the not-found page, tiny in the footer */
-.mascot-chase {
-    display: block;
-    width: 240px;
-    max-width: 72vw;
-    height: auto;
-}
-
-.brand-tagline {
-    color: var(--ink-soft);
-    font-size: .92rem;
-}
-
-.dropzone .up-icon {
-    background: #f5a6231f;
-}
-
-/* ── Cards / panels ──────────────────────────────────────────────────────── */
-.card {
-    --bs-card-bg: var(--kraft-card);
-    --bs-card-border-color: var(--kraft-line);
-    --bs-card-cap-bg: transparent;
-    --bs-card-color: var(--ink);
-    box-shadow: 0 1px 0 #ffffff90 inset, 0 2px 8px #2a20180d;
-}
-
-.card-title {
+.back-link:hover {
     color: var(--ink);
 }
 
-/* Section eyebrow - a stencilled label above each panel */
-.eyebrow {
-    display: inline-block;
-    font-family: var(--mono);
-    font-size: .68rem;
-    font-weight: 600;
-    letter-spacing: .18em;
-    text-transform: uppercase;
-    color: var(--brand-deep);
-    margin-bottom: .35rem;
+.section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .75rem 1.25rem;
+    margin-bottom: 1rem;
 }
 
-/* ── The signature: box cards (buckets) ──────────────────────────────────── */
-.box-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 1rem;
+.section-head h2 {
+    margin: 0;
 }
 
-.box-card {
-    background: var(--kraft-card);
-    border: 1px solid var(--kraft-line);
-    border-radius: .55rem;
-    padding: .9rem 1rem 1rem;
-    box-shadow: 0 1px 0 #ffffff90 inset, 0 2px 8px #2a20180d;
-    transition: transform .08s ease, box-shadow .12s ease;
+.lede {
+    max-width: 42rem;
+    color: var(--ink-soft);
 }
 
-.box-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px #2a201820;
-}
-
-.box-card__ico {
-    color: var(--brand);
-    opacity: .85;
-    flex: none;
-}
-
-.box-card__name {
+/* ── Tags: only for a state worth noticing ───────────────────────────────── */
+.tag {
     display: inline-flex;
     align-items: center;
-    gap: .5rem;
-    min-width: 0;
-    font-weight: 700;
-    font-size: 1.02rem;
-    color: var(--ink);
-    text-decoration: none;
-}
-
-.box-card__name:hover {
-    color: var(--tape-deep);
-}
-
-.box-card__label { /* the /u/ link, styled like a shipping label line */
-    font-family: var(--mono);
+    padding: .1rem .5rem;
+    border-radius: 6px;
+    background: var(--mist);
+    color: var(--ink-soft);
     font-size: .78rem;
-    color: var(--ink-soft);
-    word-break: break-all;
-}
-
-.box-card__meta {
-    color: var(--ink-soft);
-    font-size: .82rem;
-}
-
-.box-card__actions {
-    margin-top: .75rem;
-    display: flex;
-    gap: .4rem;
-    flex-wrap: wrap;
-}
-
-/* ── Rubber-stamp status labels ──────────────────────────────────────────── */
-.stamp {
-    display: inline-block;
-    font-family: var(--mono);
-    font-size: .64rem;
-    font-weight: 700;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    padding: .12rem .4rem;
-    border: 1.5px solid currentColor;
-    border-radius: .2rem;
-    line-height: 1.25;
-    transform: rotate(-2deg);
-    opacity: .92;
-    background: #ffffff40;
+    font-weight: 600;
     white-space: nowrap;
 }
 
-.stamp--open {
-    color: var(--open);
+.tag--good {
+    background: #e3f4ea;
+    color: #17613c;
 }
 
-.stamp--closed {
-    color: var(--stamp);
+.tag--busy {
+    background: #fff0d6;
+    color: #7d4700;
 }
 
-.stamp--ready {
-    color: var(--open);
+.tag--bad {
+    background: #fdeae8;
+    color: #a42520;
 }
 
-.stamp--draft {
-    color: var(--ink-soft);
-}
-
-.stamp--proc {
-    color: var(--tape-deep);
-}
-
-.stamp--failed {
-    color: var(--stamp);
-}
-
-.stamp--pub {
-    color: var(--tape-deep);
-    border-style: solid;
-}
-
-.stamp--count {
-    color: var(--brand-deep);
-    transform: none;
-    letter-spacing: .04em;
-}
-
-/* ── Buttons ─────────────────────────────────────────────────────────────── */
+/* ── Buttons ─────────────────────────────────────────────────────────────────
+   btn-primary         orange, the one main action
+   btn-light           everything else you can do
+   btn-outline-danger  delete; the confirm dialog uses the filled btn-danger */
 .btn {
     --bs-btn-font-weight: 600;
-    --bs-btn-border-radius: .45rem;
+    --bs-btn-font-size: .9375rem;
+    --bs-btn-border-radius: var(--radius-sm);
+    --bs-btn-padding-x: .95rem;
+    --bs-btn-padding-y: .5rem;
+}
+
+.btn:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+.btn-sm {
+    --bs-btn-font-size: .875rem;
+    --bs-btn-border-radius: 8px;
+    --bs-btn-padding-x: .7rem;
+    --bs-btn-padding-y: .35rem;
 }
 
 .btn-primary {
-    --bs-btn-bg: var(--tape);
-    --bs-btn-border-color: var(--tape);
-    --bs-btn-hover-bg: var(--tape-deep);
-    --bs-btn-hover-border-color: var(--tape-deep);
-    --bs-btn-active-bg: var(--tape-deep);
-    --bs-btn-active-border-color: var(--tape-deep);
-    --bs-btn-disabled-bg: var(--tape);
-    --bs-btn-disabled-border-color: var(--tape);
-}
-
-.btn-outline-primary {
-    --bs-btn-color: var(--tape-deep);
-    --bs-btn-border-color: var(--tape);
-    --bs-btn-hover-bg: var(--tape);
-    --bs-btn-hover-border-color: var(--tape);
-    --bs-btn-active-bg: var(--tape-deep);
-    --bs-btn-active-border-color: var(--tape-deep);
-}
-
-.btn-outline-secondary {
     --bs-btn-color: var(--ink);
-    --bs-btn-border-color: var(--kraft-edge);
-    --bs-btn-hover-bg: var(--ink);
-    --bs-btn-hover-border-color: var(--ink);
-    --bs-btn-hover-color: var(--kraft-card);
+    --bs-btn-bg: var(--orange);
+    --bs-btn-border-color: var(--orange);
+    --bs-btn-hover-color: var(--ink);
+    --bs-btn-hover-bg: var(--orange-deep);
+    --bs-btn-hover-border-color: var(--orange-deep);
+    --bs-btn-active-color: var(--ink);
+    --bs-btn-active-bg: var(--orange-deep);
+    --bs-btn-active-border-color: var(--orange-deep);
+    --bs-btn-disabled-color: var(--ink);
+    --bs-btn-disabled-bg: var(--orange);
+    --bs-btn-disabled-border-color: var(--orange);
+}
+
+.btn-light {
+    --bs-btn-color: var(--ink);
+    --bs-btn-bg: var(--mist);
+    --bs-btn-border-color: var(--mist);
+    --bs-btn-hover-color: var(--ink);
+    --bs-btn-hover-bg: var(--mist-deep);
+    --bs-btn-hover-border-color: var(--mist-deep);
+    --bs-btn-active-color: var(--ink);
+    --bs-btn-active-bg: var(--mist-deep);
+    --bs-btn-active-border-color: var(--mist-deep);
 }
 
 .btn-outline-danger {
-    --bs-btn-color: var(--stamp);
-    --bs-btn-border-color: #b23a2e88;
-    --bs-btn-hover-bg: var(--stamp);
-    --bs-btn-hover-border-color: var(--stamp);
+    --bs-btn-color: var(--bad);
+    --bs-btn-border-color: #c4302b55;
+    --bs-btn-hover-bg: var(--bad);
+    --bs-btn-hover-border-color: var(--bad);
+    --bs-btn-active-bg: var(--bad);
+    --bs-btn-active-border-color: var(--bad);
 }
 
-/* ── List groups ─────────────────────────────────────────────────────────── */
+.btn-danger {
+    --bs-btn-bg: var(--bad);
+    --bs-btn-border-color: var(--bad);
+    --bs-btn-hover-bg: #a42520;
+    --bs-btn-hover-border-color: #a42520;
+    --bs-btn-active-bg: #a42520;
+    --bs-btn-active-border-color: #a42520;
+}
+
+/* Square icon-only button, and the trigger of a row's menu */
+.icon-btn {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink-soft);
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.icon-btn:hover, .menu[open] > .icon-btn {
+    background: var(--mist);
+    color: var(--ink);
+}
+
+@media (pointer: coarse) {
+    .icon-btn {
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+}
+
+.is-copied, .is-copied:hover {
+    color: var(--good) !important;
+}
+
+.list-group, .card, .filterbar, .menu__list {
+    --bs-list-group-bg: var(--paper);
+    --bs-card-bg: var(--paper);
+}
+
+.form-control, .form-control:focus, .form-select, .form-check-input:not(:checked) {
+    background-color: var(--paper);
+}
+
+.table {
+    --bs-table-bg: transparent;
+}
+
+/* ── Panels, lists, forms ────────────────────────────────────────────────── */
+.card {
+    --bs-card-border-color: var(--line);
+    --bs-card-border-radius: var(--radius);
+    --bs-card-inner-border-radius: 13px;
+    --bs-card-spacer-x: 1.35rem;
+    --bs-card-spacer-y: 1.25rem;
+}
+
+/* A settings-style form column: wide enough to read, not the full page */
+.card--form {
+    max-width: 42rem;
+}
+
+.card--danger {
+    border-color: #c4302b40;
+}
+
 .list-group {
-    --bs-list-group-bg: var(--kraft-card);
-    --bs-list-group-border-color: var(--kraft-line);
-    --bs-list-group-color: var(--ink);
-    --bs-list-group-action-hover-bg: var(--kraft-sub);
-    --bs-list-group-action-color: var(--ink);
+    --bs-list-group-border-color: var(--line);
+    --bs-list-group-border-radius: var(--radius);
+    --bs-list-group-item-padding-x: 1rem;
+    --bs-list-group-item-padding-y: .8rem;
 }
 
-/* ── Forms ───────────────────────────────────────────────────────────────── */
 .form-control, .form-select {
-    background-color: #fffdf8;
-    border-color: var(--kraft-edge);
-    color: var(--ink);
+    border-color: #c6ccd7;
+    font-size: .9375rem;
 }
 
-.form-control:focus, .form-select:focus {
-    background-color: #fffdf8;
-    border-color: var(--tape);
-    box-shadow: 0 0 0 .2rem #2e68d833;
-    color: var(--ink);
+.form-control:focus, .form-select:focus, .form-check-input:focus {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 1px var(--ink);
 }
 
 .form-control::placeholder {
-    color: var(--ink-faint);
+    color: #747e8f;
 }
 
-.form-check-input:checked {
-    background-color: var(--tape);
-    border-color: var(--tape);
+/* iOS zooms the page when a focused field is under 16px */
+@media (pointer: coarse) {
+    .form-control, .form-select {
+        font-size: 1rem;
+    }
 }
 
-.form-check-input:focus {
-    border-color: var(--tape);
-    box-shadow: 0 0 0 .2rem #2e68d833;
+.form-check-input {
+    border-color: #9aa3b2;
+}
+
+.form-check-input:checked, .form-check-input:indeterminate {
+    background-color: var(--ink);
+    border-color: var(--ink);
 }
 
 .form-label {
-    color: var(--ink);
     font-weight: 600;
 }
 
-/* ── Alerts ──────────────────────────────────────────────────────────────── */
-.alert-secondary {
-    --bs-alert-bg: var(--kraft-sub);
-    --bs-alert-border-color: var(--kraft-line);
-    --bs-alert-color: var(--ink-soft);
+.form-text {
+    font-size: .85rem;
 }
 
-/* ── Dropzone (open box, ready for contents) ─────────────────────────────── */
-.dropzone {
-    display: block;
-    position: relative;
-    border: 2px dashed var(--kraft-edge);
-    border-radius: .9rem;
-    padding: 2.75rem 1.25rem;
-    text-align: center;
+.field-narrow {
+    max-width: 18rem;
+}
+
+.field-medium {
+    max-width: 24rem;
+}
+
+.conv-help {
+    max-width: 40rem;
+}
+
+.alert {
+    --bs-alert-border-radius: var(--radius-sm);
+    border: 0;
+}
+
+.alert-secondary {
+    --bs-alert-bg: var(--mist);
+    --bs-alert-color: var(--ink);
+}
+
+.alert-success {
+    --bs-alert-bg: #e3f4ea;
+    --bs-alert-color: #17613c;
+}
+
+.alert-warning {
+    --bs-alert-bg: #fff0d6;
+    --bs-alert-color: #7d4700;
+}
+
+.alert-danger {
+    --bs-alert-bg: #fdeae8;
+    --bs-alert-color: #a42520;
+}
+
+.progress {
+    --bs-progress-height: .375rem;
+    --bs-progress-bg: var(--mist-deep);
+    --bs-progress-bar-bg: var(--orange);
+    --bs-progress-border-radius: 1rem;
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: .4rem 1.25rem;
+    margin: 0;
+}
+
+.facts dt {
     color: var(--ink-soft);
+    font-weight: 450;
+}
+
+.facts dd {
+    margin: 0;
+    min-width: 0;
+}
+
+/* Collapsible block inside a panel: the current value stays readable while it is closed */
+.fold {
+    border-top: 1px solid var(--line);
+}
+
+.fold > summary {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .9rem 0;
+    list-style: none;
+    font-weight: 600;
+}
+
+.fold > summary::-webkit-details-marker {
+    display: none;
+}
+
+.fold > summary::after {
+    content: "\F282"; /* bi-chevron-down */
+    font-family: bootstrap-icons;
+    font-size: .8rem;
+    font-weight: 400;
+    color: var(--ink-soft);
+    transition: rotate .15s;
+}
+
+.fold[open] > summary::after {
+    rotate: 180deg;
+}
+
+.fold__value {
+    margin-left: auto;
+    color: var(--ink-soft);
+    font-weight: 400;
+}
+
+.fold__body {
+    padding-bottom: 1.1rem;
+}
+
+.fold:last-child > .fold__body {
+    padding-bottom: .25rem;
+}
+
+/* ── The box: where files go in. Its two flaps are the cat's ears ────────── */
+.dropzone {
+    position: relative;
+    isolation: isolate; /* keeps the flaps behind the slab but above the page */
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    min-height: 9.5rem;
+    margin-top: 5rem;
+    padding: 1.75rem 2rem;
+    border-radius: 20px;
+    background: var(--orange);
+    color: var(--ink);
     cursor: pointer;
-    background: repeating-linear-gradient(90deg, #00000000 0 8px, #2a20180a 8px 9px),
-    var(--kraft-sub);
-    transition: border-color .12s, background .12s, transform .06s;
     -webkit-tap-highlight-color: transparent;
 }
 
-.dropzone:hover, .dropzone:focus-within {
-    border-color: var(--tape);
+/* Same slope as the ears in the logo. The lower 24px hide behind the slab's rounded corner. */
+.dropzone::before, .dropzone::after {
+    content: "";
+    position: absolute;
+    bottom: calc(100% - 24px);
+    z-index: -1;
+    width: 80px;
+    height: 76px;
+    background: inherit;
+    transition: transform .3s cubic-bezier(.3, 1.7, .5, 1);
 }
 
-.dropzone:active {
-    transform: scale(.995);
+.dropzone::before {
+    left: 0;
+    clip-path: path("M0 76V12C0 1 12 -4 20 4L66 52L80 76Z");
+    transform-origin: 0 100%;
+}
+
+.dropzone::after {
+    right: 0;
+    clip-path: path("M80 76V12C80 1 68 -4 60 4L14 52L0 76Z");
+    transform-origin: 100% 100%;
+}
+
+/* Peeks out over the edge, and comes up when there is something to see. The window it sits in cuts it off
+   where the box begins. */
+.dropzone__cat {
+    position: absolute;
+    right: 16%;
+    bottom: calc(100% - 1px);
+    width: 136px;
+    height: 140px;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.dropzone__cat .cat {
+    transform: translateY(36px);
+    transition: transform .4s cubic-bezier(.3, 1.5, .5, 1);
+}
+
+.dropzone:hover .dropzone__cat .cat {
+    transform: translateY(26px);
+}
+
+.dropzone.over .dropzone__cat .cat {
+    transform: translateY(4px);
+}
+
+@media (max-width: 575.98px) {
+    .dropzone__cat {
+        right: 24%;
+        width: 96px;
+        height: 100px;
+    }
+
+    .dropzone__cat .cat {
+        transform: translateY(27px);
+    }
+
+    .dropzone:hover .dropzone__cat .cat {
+        transform: translateY(20px);
+    }
+
+    .dropzone.over .dropzone__cat .cat {
+        transform: translateY(3px);
+    }
+}
+
+.dropzone--small .dropzone__cat {
+    display: none;
+}
+
+/* The ears perk up when you come near and fold open when you hold a file over the box */
+.dropzone:hover::before {
+    transform: rotate(-5deg);
+}
+
+.dropzone:hover::after {
+    transform: rotate(5deg);
+}
+
+.dropzone.over::before {
+    transform: rotate(-17deg) scaleY(1.1);
+}
+
+.dropzone.over::after {
+    transform: rotate(17deg) scaleY(1.1);
+}
+
+.dropzone:focus-within {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
 }
 
 .dropzone.over {
-    border-color: var(--tape);
-    border-style: solid;
-    background: var(--tape-wash);
-    color: var(--ink);
+    background: #ffb13a;
 }
 
 .dropzone input[type=file] {
@@ -474,28 +714,79 @@ a {
     opacity: 0;
 }
 
-.dropzone .up-icon {
-    width: 46px;
-    height: 46px;
-    margin: 0 auto .75rem;
-    color: var(--brand);
-    display: flex;
-    align-items: center;
+.dropzone__title {
+    font-size: 1.6rem;
+    font-weight: 780;
+    font-stretch: 115%;
+    letter-spacing: -.03em;
+    line-height: 1.15;
+}
+
+.dropzone__pick {
+    padding: .7rem 1.25rem;
+    border-radius: 10px;
+    background: var(--ink);
+    color: #fff;
+    font-weight: 600;
+}
+
+/* The public box page: the slab is the page */
+.dropzone--tall {
+    flex-direction: column;
     justify-content: center;
-    background: #c2761c1f;
-    border-radius: 50%;
+    min-height: 18rem;
+    text-align: center;
 }
 
-.dropzone .up-title {
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: var(--ink);
+.dropzone--small {
+    min-height: 0;
+    margin-top: 0;
+    padding: 1.1rem 1.25rem;
+    border-radius: var(--radius);
+    background: var(--mist);
 }
 
-/* Upload queue rows (markup built in upload.js). On a narrow screen a long filename or a failure reason
-   must stay inside the row: a flex child won't shrink without min-width:0, so the name stops truncating and
-   the size/rate line gets pushed off the edge of the card. */
-.job-name {
+.dropzone--small::before, .dropzone--small::after {
+    content: none;
+}
+
+.dropzone--small .dropzone__title {
+    font-size: 1rem;
+    font-weight: 650;
+    font-stretch: 100%;
+    letter-spacing: 0;
+}
+
+.dropzone--small .dropzone__pick {
+    padding: .45rem .8rem;
+    font-size: .875rem;
+}
+
+.dropzone--small.over {
+    background: #ffe3b3;
+}
+
+.upload-option {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .35rem .75rem;
+    margin-top: 1rem;
+}
+
+.upload-option .form-select {
+    width: auto;
+}
+
+#readout {
+    margin-top: 1rem;
+}
+
+#queue:empty {
+    display: none;
+}
+
+.job-name, .job-meta .j-rate {
     min-width: 0;
 }
 
@@ -504,462 +795,929 @@ a {
     column-gap: .75rem;
 }
 
-.job-meta .j-rate {
-    min-width: 0;
-    word-break: break-word;
-}
-
-/* A long token in the aggregate readout shouldn't push it past the card edge. */
-#readout {
+.job-meta .j-rate, #readout {
     overflow-wrap: anywhere;
 }
 
-/* File rows (uploaded items and drop-offs): let the title/meta column shrink so a long filename truncates
-   instead of shoving the Delete/Open button off the row on a narrow screen - the same flex min-width:0 the
-   queue rows need. */
-.drop-row .flex-grow-1 {
+/* ── Status pages ────────────────────────────────────────────────────────── */
+.status-page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.25rem;
+    text-align: center;
+}
+
+.status-page__cat {
+    width: min(24rem, 78vw);
+    margin-bottom: 1.5rem;
+}
+
+/* ── Shares library ──────────────────────────────────────────────────────── */
+.share-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 2rem 1.25rem;
+}
+
+.share-card {
+    position: relative;
     min-width: 0;
 }
 
-/* ── Thumbnails ──────────────────────────────────────────────────────────── */
+.share-card__thumb {
+    position: relative;
+    display: block;
+    border-radius: 12px;
+    color: var(--ink);
+    text-decoration: none;
+}
+
 .thumb-16x9 {
+    display: block;
+    width: 100%;
     aspect-ratio: 16 / 9;
     object-fit: cover;
-    background: #241b12;
-    width: 100%;
-    border-radius: .35rem;
+    border-radius: 12px;
+    background: var(--mist);
 }
 
-.mine-thumb img, .film-thumb {
-    border-radius: .3rem;
-    background: #241b12;
-}
-
-/* ── Pager (page N of M) ─────────────────────────────────────────────────── */
-.pager {
+.thumb-empty {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: .5rem;
-    flex-wrap: wrap;
-}
-
-.pager__info {
-    font-family: var(--mono);
-    font-size: .78rem;
-    color: var(--ink-soft);
-}
-
-.pager__links {
-    display: flex;
-    gap: .25rem;
-    margin-left: auto;
-}
-
-.pager__link {
-    min-width: 2rem;
-    text-align: center;
-    padding: .2rem .5rem;
-    border: 1px solid var(--kraft-edge);
-    border-radius: .35rem;
-    text-decoration: none;
-    color: var(--ink);
-    font-size: .85rem;
-    background: var(--kraft-card);
-}
-
-.pager__link:hover {
-    border-color: var(--tape);
-    color: var(--tape-deep);
-}
-
-.pager__link.is-active {
-    background: var(--tape);
-    border-color: var(--tape);
+    justify-content: center;
+    gap: .35rem;
+    background: var(--ink);
     color: #fff;
+    font-size: .8rem;
+    font-weight: 650;
 }
 
-.pager__link.is-disabled {
-    color: var(--ink-faint);
-    pointer-events: none;
-    opacity: .55;
+.thumb-empty .bi, .file-thumb .bi {
+    color: var(--orange);
 }
 
-.sortbar {
+.thumb-empty .bi {
+    font-size: 1.75rem;
+    line-height: 1;
+}
+
+.share-card__preview {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 12px;
+    opacity: 0;
+    transition: opacity .25s;
+}
+
+.share-card__preview.is-playing {
+    opacity: 1;
+}
+
+.share-card__length {
+    position: absolute;
+    right: .5rem;
+    bottom: .5rem;
+    padding: .05rem .4rem;
+    border-radius: 5px;
+    background: #151b26d9;
+    color: #fff;
+    font-size: .78rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.share-card__head {
     display: flex;
     align-items: center;
-    gap: .15rem;
+    margin-top: .6rem;
+}
+
+.share-card__title {
+    flex: 1;
+    min-width: 0;
+    margin-right: .25rem;
+    color: var(--ink);
+    font-weight: 620;
+    text-decoration: none;
+}
+
+.share-card__title:hover {
+    text-decoration: underline;
+}
+
+.share-card__meta {
+    display: flex;
     flex-wrap: wrap;
-}
-
-.sort-link {
-    font-size: .82rem;
-    text-decoration: none;
+    gap: .15rem .85rem;
     color: var(--ink-soft);
-    padding: .12rem .45rem;
-    border-radius: .3rem;
+    font-size: .86rem;
 }
 
-.sort-link:hover {
-    color: var(--tape-deep);
-    background: var(--kraft-sub);
+.share-card__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+    margin-top: .45rem;
 }
 
-.sort-link.is-active {
-    color: var(--ink);
-    font-weight: 700;
-    background: var(--kraft-sub);
+.share-card__tags:empty {
+    display: none;
 }
 
-/* ── Admin section tabs (Shares / Boxes) ─────────────────────────────────── */
-.admin-tabs {
-    display: inline-flex;
-    gap: .25rem;
-    padding: .25rem;
-    background: var(--kraft-sub);
-    border: 1px solid var(--kraft-line);
-    border-radius: .6rem;
-}
-
-.admin-tab {
-    padding: .35rem 1.1rem;
-    border-radius: .45rem;
-    text-decoration: none;
-    color: var(--ink-soft);
-    font-weight: 600;
-    font-size: .95rem;
-}
-
-.admin-tab:hover {
-    color: var(--tape-deep);
-}
-
-.admin-tab.is-active {
-    background: var(--kraft-card);
-    color: var(--ink);
-    box-shadow: 0 1px 2px #2a201820;
-}
-
-/* On a phone the pill bar can hold six tabs (settings) - let them wrap inside the container so every tab
-   stays reachable and the active one is always visible, instead of the row overflowing off-screen. */
-@media (max-width: 575.98px) {
-    .admin-tabs {
-        display: flex;
-        flex-wrap: wrap;
-    }
-
-    .admin-tab {
-        padding: .45rem .9rem;
-    }
-}
-
-/* ── Films (video shares) ────────────────────────────────────────────────── */
-.film-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-    gap: 1rem;
-}
-
-.film-card {
-    position: relative;
-    background: var(--kraft-card);
-    border: 1px solid var(--kraft-line);
-    border-radius: .5rem;
-    overflow: hidden;
-    box-shadow: 0 1px 0 #ffffff90 inset, 0 2px 8px #2a20180d;
-    transition: transform .08s ease, box-shadow .12s ease;
-}
-
-/* Card selection: a tidy checkbox tucked in the corner, revealed on hover (always shown on touch,
-   and whenever the card is selected). A selected card gets a themed ring + a subtle tint. */
-.film-card__select {
+/* The checkbox appears on hover, and stays once anything is selected. Always there on touch. */
+.share-card__select {
     position: absolute;
     top: .5rem;
     left: .5rem;
     z-index: 2;
-    margin: 0;
     display: grid;
     place-items: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    background: #fbf6eae6;
-    border: 1px solid var(--kraft-line);
-    border-radius: 7px;
-    box-shadow: 0 1px 3px #2a201826;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 8px;
+    background: #fffffff0;
     cursor: pointer;
 }
 
-.film-card__select input {
+.share-card__select input {
     margin: 0;
     cursor: pointer;
-    width: 1.05rem;
-    height: 1.05rem;
 }
 
 @media (hover: hover) {
-    .film-card__select {
+    .share-card__select {
         opacity: 0;
-        transition: opacity .12s ease;
     }
 
-    .film-card:hover .film-card__select,
-    .film-card:focus-within .film-card__select,
-    .film-card:has(.bulk-check:checked) .film-card__select {
+    .share-card:hover .share-card__select,
+    .share-card__select:focus-within,
+    [data-bulk]:has(.bulk-check:checked) .share-card__select {
         opacity: 1;
     }
 }
 
-.film-card:has(.bulk-check:checked) {
-    outline: 2px solid var(--tape);
-    outline-offset: -2px;
+.share-card:has(.bulk-check:checked) .share-card__thumb {
+    outline: 3px solid var(--orange);
+    outline-offset: 2px;
 }
 
-/* The bulk bar is revealed by JS clearing [hidden]; force it hidden otherwise, since the d-flex
-   utility's display would otherwise win over the hidden attribute. */
+@media (max-width: 575.98px) {
+    .share-grid {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+}
+
+/* Bulk bar: [hidden] has to beat the d-flex utility */
 .bulk-bar[hidden] {
     display: none !important;
 }
 
-.film-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px #2a201820;
-}
-
-.film-card__body {
-    padding: .55rem .65rem .65rem;
-}
-
-.film-card__title {
-    font-weight: 700;
-    font-size: .9rem;
-    color: var(--ink);
-}
-
-.film-card__thumb {
-    position: relative;
-    display: block;
-}
-
-.film-card__ph {
-    aspect-ratio: 16 / 9;
-    background: #241b12;
-    color: #efe7d688;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: .8rem;
-}
-
-.film-card__meta {
-    display: flex;
-    gap: .3rem;
-    flex-wrap: wrap;
-    align-items: center;
-    margin: .4rem 0 .35rem;
-}
-
-@media (max-width: 575.98px) {
-    .film-grid {
-        grid-template-columns: 1fr 1fr;
-    }
-}
-
-/* ── Edit / detail page: grouped cards - one column on phones, two on laptops ── */
-.edit-page {
-    max-width: 64rem;
-    margin: 0 auto;
-}
-
-.edit-grid {
+/* ── Boxes ───────────────────────────────────────────────────────────────── */
+.box-grid {
     display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
     gap: 1rem;
 }
 
-.edit-grid > .card {
+/* An open box has its flaps up, which makes it a cat. A closed one is just a box. */
+.box-card {
+    --box: var(--orange);
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 10rem;
+    margin-top: 1.75rem;
+    padding: 1.15rem 1.25rem 1.1rem;
+    border-radius: var(--radius);
+    background: var(--box);
+}
+
+.box-card::before, .box-card::after {
+    content: "";
+    position: absolute;
+    bottom: calc(100% - 15px);
+    z-index: -1;
+    width: 46px;
+    height: 43px;
+    background: var(--box);
+    transition: transform .3s cubic-bezier(.3, 1.7, .5, 1);
+}
+
+.box-card::before {
+    left: 0;
+    clip-path: path("M0 43V8C0 1 7 -2 12 3L38 29L46 43Z");
+    transform-origin: 0 100%;
+}
+
+.box-card::after {
+    right: 0;
+    clip-path: path("M46 43V8C46 1 39 -2 34 3L8 29L0 43Z");
+    transform-origin: 100% 100%;
+}
+
+.box-card:hover::before {
+    transform: rotate(-7deg);
+}
+
+.box-card:hover::after {
+    transform: rotate(7deg);
+}
+
+.box-card .text-secondary {
+    color: #151b26c7 !important;
+}
+
+.box-card--closed {
+    --box: var(--mist-deep);
+}
+
+.box-card--closed::before, .box-card--closed::after {
+    content: none;
+}
+
+.box-card__name {
+    min-width: 0;
+    color: var(--ink);
+    font-size: 1.1rem;
+    font-weight: 680;
+    letter-spacing: -.01em;
+    text-decoration: none;
+}
+
+/* The whole card opens the box; its own controls sit above that link */
+.box-card__name::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+}
+
+.box-card__name:focus-visible {
+    outline: none;
+}
+
+.box-card:has(.box-card__name:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
+.box-card__foot {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-top: auto;
+    padding-top: 1rem;
+}
+
+.box-card__foot .btn, .box-card .menu {
+    position: relative;
+    z-index: 1;
+}
+
+.box-card .menu[open] {
+    z-index: 5;
+}
+
+.box-card .btn-light, .box-card .icon-btn:hover {
+    --bs-btn-bg: var(--paper);
+    --bs-btn-border-color: var(--paper);
+    --bs-btn-hover-bg: var(--paper);
+    --bs-btn-hover-border-color: var(--paper);
+    background: var(--paper);
+}
+
+/* Box page: files lead, the link and settings sit beside them */
+.split {
+    display: grid;
+    gap: 2rem;
+}
+
+.split > * {
+    min-width: 0;
+}
+
+@media (min-width: 992px) {
+    .split {
+        grid-template-columns: minmax(0, 1fr) 21rem;
+        grid-template-rows: auto 1fr;
+        align-items: start;
+        gap: 0 2.5rem;
+    }
+
+    .split__main {
+        grid-row: 1 / 3;
+    }
+
+    .split--even {
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 991.98px) {
+    .split__link {
+        order: -1;
+    }
+}
+
+.link-field {
+    display: block;
+    padding: .6rem .75rem;
+    border-radius: var(--radius-sm);
+    background: var(--mist);
+    font-weight: 550;
+    overflow-wrap: anywhere;
+}
+
+/* ── File rows ───────────────────────────────────────────────────────────── */
+.file-row {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+}
+
+.file-row__main {
+    flex: 1;
+    min-width: 0;
+}
+
+.file-row__name {
+    font-weight: 580;
+}
+
+.file-row__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .1rem .85rem;
+    color: var(--ink-soft);
+    font-size: .86rem;
+}
+
+.file-row.is-previewable, .mine-item {
+    cursor: pointer;
+}
+
+.file-row.is-previewable:hover, .mine-item:hover {
+    background: #f9fafc;
+}
+
+.file-thumb {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .15rem;
+    width: 80px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 7px;
+    background: var(--ink);
+    color: #fff;
+    font-size: .62rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.file-thumb .bi {
+    font-size: 1.1rem;
+}
+
+@media (max-width: 575.98px) {
+    .file-thumb {
+        width: 60px;
+        height: 44px;
+    }
+}
+
+/* ── Filter, sort, pager ─────────────────────────────────────────────────── */
+.filterbar {
+    display: flex;
+    gap: .35rem;
+    min-width: 0;
+}
+
+.filter-chip {
+    padding: .3rem .7rem;
+    border-radius: 8px;
+    color: var(--ink-soft);
+    font-size: .875rem;
+    font-weight: 550;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.filter-chip:hover {
+    background: var(--mist);
+    color: var(--ink);
+}
+
+.filter-chip.is-active {
+    background: var(--ink);
+    color: #fff;
+}
+
+.filter-chip__count {
+    opacity: .7;
+    font-weight: 450;
+}
+
+@media (max-width: 575.98px) {
+    .filterbar {
+        overflow-x: auto;
+        max-width: 100%;
+        scrollbar-width: none;
+    }
+}
+
+.pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .75rem;
+    margin-top: 1.5rem;
+    color: var(--ink-soft);
+    font-size: .875rem;
+}
+
+.pager__links {
+    display: flex;
+    gap: .15rem;
+}
+
+.pager__link {
+    min-width: 2.1rem;
+    padding: .3rem .5rem;
+    border-radius: 8px;
+    color: var(--ink);
+    text-align: center;
+    text-decoration: none;
+}
+
+.pager__link:hover {
+    background: var(--mist);
+}
+
+.pager__link.is-active {
+    background: var(--ink);
+    color: #fff;
+}
+
+.pager__link.is-disabled {
+    opacity: .4;
+    pointer-events: none;
+}
+
+/* ── Sub-navigation (settings) ───────────────────────────────────────────── */
+.subnav {
+    display: flex;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.subnav__link {
+    padding: .25rem 0 .7rem;
+    border-bottom: 2px solid transparent;
+    color: var(--ink-soft);
+    font-weight: 550;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.subnav__link:hover {
+    color: var(--ink);
+}
+
+.subnav__link.is-active {
+    border-bottom-color: var(--orange);
+    color: var(--ink);
+}
+
+/* ── Statistics ──────────────────────────────────────────────────────────── */
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2.5rem;
+    padding: 1.5rem 1.75rem;
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: #fff;
+}
+
+.stats .text-secondary {
+    color: #ffffffa6 !important;
+}
+
+.stat__value {
+    color: var(--orange);
+    font-size: 1.6rem;
+    font-weight: 750;
+    font-stretch: 112%;
+    letter-spacing: -.025em;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+/* ── Empty state ─────────────────────────────────────────────────────────── */
+.empty {
+    padding: 3.5rem 1.5rem;
+    border-radius: var(--radius);
+    background: var(--mist);
+    color: var(--ink-soft);
+    text-align: center;
+}
+
+.empty__cat {
+    display: block;
+    width: 120px;
+    margin: 0 auto 1rem;
+}
+
+/* ── Sign in ─────────────────────────────────────────────────────────────── */
+.auth {
+    display: grid;
+    min-height: 100vh;
+}
+
+.auth__brand {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1.75rem;
+    background: #ffd68f;
+}
+
+.auth__cat {
+    position: absolute;
+    right: 1.5rem;
+    bottom: 0;
+    width: 104px;
+    line-height: 0;
+}
+
+.cat {
+    position: relative;
+    display: block;
+    line-height: 0;
+}
+
+.cat img {
+    width: 100%;
+}
+
+/* The highlight in each eye, centred on the pupil and pushed towards what it looks at. */
+.cat__eye {
+    --x: 0;
+    --y: .6;
+    position: absolute;
+    left: 30.9%;
+    top: 53.3%;
+    width: 3.9%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #fff;
+    transform: translate(calc(-50% + var(--x) * 85%), calc(-50% + var(--y) * 165%));
+    transition: transform .12s ease-out;
+}
+
+.cat__eye + .cat__eye {
+    left: 65.2%;
+    top: 59%;
+}
+
+.auth__form {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 100%;
+    max-width: 25rem;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem;
+}
+
+@media (min-width: 992px) {
+    .auth {
+        grid-template-columns: 1.15fr 1fr;
+    }
+
+    .auth__brand {
+        gap: 3rem;
+        padding: 2.75rem 3rem;
+    }
+
+    .auth__cat {
+        right: 18%;
+        width: min(54%, 460px);
+    }
+}
+
+@media (max-width: 991.98px) {
+    .auth {
+        grid-template-rows: auto 1fr;
+    }
+
+    .auth__brand {
+        min-height: 9.5rem;
+    }
+
+    .auth__form {
+        justify-content: flex-start;
+    }
+}
+
+.display-title {
+    font-size: clamp(2rem, 6vw, 3.25rem);
+    font-weight: 800;
+    font-stretch: 118%;
+    letter-spacing: -.04em;
+    line-height: 1.04;
+    overflow-wrap: anywhere;
+}
+
+/* ── Public box page ─────────────────────────────────────────────────────── */
+.drop-page {
+    max-width: 44rem;
+    padding-top: clamp(1.5rem, 6vh, 4rem);
+}
+
+/* ── Share page: the file on brand ink ───────────────────────────────────── */
+.share-page {
+    --bs-secondary-color: #a7b0c0;
+    --bs-link-color-rgb: 255, 255, 255;
+    --bs-link-hover-color-rgb: 255, 190, 92;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--ink);
+    color: #fff;
+}
+
+.share-page :focus-visible {
+    outline-color: #fff;
+}
+
+.share-page .text-secondary {
+    color: #a7b0c0 !important;
+}
+
+.share-page a {
+    text-decoration-color: #ffffff60;
+}
+
+.share-page .btn-light {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: #2a3241;
+    --bs-btn-border-color: #2a3241;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #384255;
+    --bs-btn-hover-border-color: #384255;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #384255;
+    --bs-btn-active-border-color: #384255;
+}
+
+.share-page .is-copied, .share-page .is-copied:hover {
+    color: #7fe0ac !important;
+}
+
+.share-main {
+    flex: 1 0 auto;
+}
+
+/* The poster, blurred wide, lights the room around the picture */
+.share-stage {
+    position: relative;
+    isolation: isolate;
+    padding: clamp(0px, 2vw, 1.75rem) clamp(0px, 2vw, 1.75rem) 0;
+}
+
+.share-glow {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(70px) saturate(1.5);
+    opacity: .5;
+    pointer-events: none;
+}
+
+/* Sized by an inline width/aspect-ratio so it fills the viewport without letterboxing itself */
+.share-video {
+    display: block;
+    max-width: 100%;
+    margin: 0 auto;
+    background: #000;
+    border-radius: clamp(0px, 1vw, 14px);
+}
+
+.share-body {
+    position: relative;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 1.75rem 1.25rem;
+}
+
+.share-media {
+    display: block;
+    max-width: 100%;
+    max-height: 82vh;
+    margin: 0 auto;
+    border-radius: clamp(0px, 1vw, 14px);
+}
+
+.share-pdf {
+    display: block;
+    width: 100%;
+    height: 84vh;
+    border: 0;
+    background: #fff;
+}
+
+.share-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+}
+
+.share-info > div:first-child {
+    flex: 1 1 20rem;
+    min-width: 0;
+}
+
+.share-title {
+    margin: 0 0 .25rem;
+    color: #fff;
+    overflow-wrap: anywhere;
+}
+
+.share-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.like-btn.is-liked .bi {
+    color: #ff6b62;
+}
+
+.share-file {
+    max-width: 34rem;
+    margin: clamp(1rem, 8vh, 5rem) auto 2rem;
+    padding: 2.5rem 1.75rem;
+    border-radius: 20px;
+    background: #212938;
+    text-align: center;
+}
+
+.share-file--narrow {
+    max-width: 24rem;
+}
+
+.share-file__icon {
+    color: var(--orange);
+    font-size: 2.75rem;
+    line-height: 1;
+}
+
+.share-file__name {
+    color: #fff;
+    margin-top: 1rem;
+    font-size: 1.15rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.share-file__meta {
+    margin: .25rem 0 1.25rem;
+    color: #a7b0c0;
+}
+
+.share-file audio {
+    width: 100%;
+    margin-top: 1.25rem;
+}
+
+/* Rendered markdown: the renderer emits real <br>/<p>, so no pre-wrap */
+.share-desc {
+    max-width: 44rem;
+    margin-top: 1.5rem;
+    color: #d8dde6;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.share-desc > :last-child {
     margin-bottom: 0;
 }
 
-@media (min-width: 768px) {
-    /* A share: the form is the wide main column; preview + file sit alongside; delete spans the foot.
-       Areas (not DOM order) place the cards, so the phone stack stays preview → details → file. */
-    .edit-grid--share {
-        grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-        grid-template-areas: "details preview" "details file" "danger danger";
-        align-items: start;
-    }
-
-    /* A drop-off has no form: preview and file share the top row, delete spans the foot. */
-    .edit-grid--drop {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        grid-template-areas: "preview file" "danger danger";
-        align-items: start;
-    }
-
-    .edit-a--preview {
-        grid-area: preview;
-    }
-
-    .edit-a--details {
-        grid-area: details;
-    }
-
-    .edit-a--file {
-        grid-area: file;
-    }
-
-    .edit-a--danger {
-        grid-area: danger;
-    }
-}
-
-.media-summary {
-    display: flex;
-    gap: 1.1rem;
-    flex-wrap: wrap;
-}
-
-.media-summary__thumb {
-    width: 15rem;
-    max-width: 100%;
+/* ── Footer ──────────────────────────────────────────────────────────────── */
+.site-footer {
     flex: none;
+    padding: 2.5rem 1rem 1.75rem;
+    text-align: center;
 }
 
-.media-summary__info {
-    flex: 1 1 14rem;
-    min-width: 0;
-}
-
-@media (max-width: 520px) {
-    .media-summary__thumb {
-        width: 100%;
-    }
-}
-
-/* Compact label/value grid for file facts */
-.facts {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: .35rem 1rem;
-    margin: 0;
-    font-size: .9rem;
-}
-
-.facts dt {
+.site-footer a {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
     color: var(--ink-soft);
-    font-weight: 600;
+    font-size: .86rem;
+    text-decoration: none;
 }
 
-.facts dd {
-    margin: 0;
-    min-width: 0;
+.site-footer a:hover {
+    color: var(--ink);
 }
 
-/* Conversion picker help: one line on the chosen option */
-.conv-help {
-    max-width: 40rem;
+.site-footer img {
+    height: 18px;
 }
 
-/* Danger zone card - a quiet red tint so destructive actions read as separate */
-.card--danger {
-    border-color: #e3b3ab;
-    background: #fdf3f1;
+.share-page .site-footer a {
+    color: #a7b0c0;
 }
 
-/* Copy-to-clipboard button feedback */
-.is-copied {
-    --bs-btn-color: var(--open);
-    --bs-btn-border-color: var(--open);
-    color: var(--open) !important;
+.share-page .site-footer a:hover {
+    color: #fff;
 }
 
-/* ── Lightbox (preview a stored item) ────────────────────────────────────── */
-.bx-lightbox {
+/* ── Overlays: lightbox, confirm, toasts ─────────────────────────────────── */
+.bx-lightbox, .bx-modal-backdrop {
     position: fixed;
     inset: 0;
     z-index: 1080;
-    background: rgba(20, 15, 8, .92);
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 1rem;
+    background: #0b0f16eb;
 }
 
 .bx-lightbox video, .bx-lightbox img {
     max-width: 96vw;
     max-height: 92vh;
-    border-radius: .4rem;
+    border-radius: 8px;
     background: #000;
 }
 
 .bx-close {
     position: absolute;
-    top: .4rem;
-    right: .7rem;
-    width: 2.5rem;
-    height: 2.5rem;
-    line-height: 1;
-    font-size: 2rem;
-    color: #fff;
-    background: rgba(0, 0, 0, .4);
+    top: .75rem;
+    right: .75rem;
+    width: 2.75rem;
+    height: 2.75rem;
     border: 0;
     border-radius: 50%;
-    cursor: pointer;
+    background: #ffffff26;
+    color: #fff;
+    font-size: 1.6rem;
+    line-height: 1;
 }
 
-.mine-item {
-    cursor: pointer;
-}
-
-.mine-item .del-mine {
-    cursor: default;
-}
-
-/* A drop-off row that can be previewed: hint it's clickable, but never the controls. */
-.drop-row.is-previewable {
-    cursor: pointer;
-}
-
-.drop-row.is-previewable:hover {
-    background: var(--kraft-sub);
-}
-
-.drop-row .btn {
-    cursor: pointer;
-}
-
-/* ── Confirm dialog - a themed, on-brand replacement for window.confirm ─────── */
 .bx-modal-backdrop {
-    position: fixed;
-    inset: 0;
     z-index: 1090;
-    background: rgba(20, 15, 8, .5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
+    background: #151b2680;
     animation: bx-fade .12s ease-out;
 }
 
 .bx-modal {
-    background: var(--kraft-card);
-    border: 1px solid var(--kraft-edge);
-    border-radius: var(--bs-border-radius);
-    box-shadow: 0 14px 44px #2a201833;
-    max-width: 26rem;
     width: 100%;
-    padding: 1.25rem 1.25rem 1rem;
+    max-width: 26rem;
+    padding: 1.5rem;
+    border-radius: 18px;
+    background: var(--paper);
+    box-shadow: var(--pop-shadow);
 }
 
 .bx-modal__title {
-    font-weight: 700;
-    font-size: 1.05rem;
-    margin: 0 0 .4rem;
-    color: var(--ink);
+    margin-bottom: .35rem;
+    font-size: 1.15rem;
+    font-weight: 680;
 }
 
 .bx-modal__msg {
+    margin-bottom: 1.5rem;
     color: var(--ink-soft);
-    margin: 0 0 1.15rem;
-    line-height: 1.45;
 }
 
 .bx-modal__actions {
@@ -972,582 +1730,182 @@ a {
     from {
         opacity: 0;
     }
-    to {
-        opacity: 1;
-    }
 }
 
-/* ── Button system (keep every page consistent) ──────────────────────────────
-   btn-primary          filled blue  - commit/create/save data (Save, Create, Upload, Replace)
-   btn-outline-primary  blue outline - go / view / get         (Open, View, Edit, Download)
-   btn-outline-secondary grey outline- neutral toggle/utility  (Copy link, Close/Reopen, roles)
-   btn-outline-danger   red outline  - delete; the confirm dialog uses filled btn-danger
-   (The dark public share page runs its own light-on-dark set.) */
-
-/* Filled danger button, tuned to the kraft palette (stamp red), so it matches the
-   outline-danger controls it sits beside. */
-.btn-danger {
-    --bs-btn-bg: var(--stamp);
-    --bs-btn-border-color: var(--stamp);
-    --bs-btn-hover-bg: #9a3227;
-    --bs-btn-hover-border-color: #9a3227;
-    --bs-btn-active-bg: #8a2b21;
-    --bs-btn-active-border-color: #8a2b21;
-    --bs-btn-color: #fff;
-    --bs-btn-hover-color: #fff;
-    --bs-btn-active-color: #fff;
-}
-
-/* ── Share page - dark, video-first, warm accents ────────────────────────── */
-.share-page {
-    background: #17130d;
-    color: #efe7d6;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-}
-
-.share-main {
-    flex: 1 0 auto;
-}
-
-/* Readable column for everything under (or beside) the media */
-.share-body {
-    max-width: 960px;
-    margin: 0 auto;
-    padding: 1.25rem 1rem;
-}
-
-/* Content-first: title + meta sit directly beneath the media */
-.share-info {
-    margin-top: 1.25rem;
-}
-
-.share-title {
-    font-size: 1.35rem;
-    font-weight: 700;
-    line-height: 1.25;
-    margin: 0 0 .6rem;
-}
-
-.share-meta {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    flex-wrap: wrap;
-    margin-bottom: 1rem;
-}
-
-.share-page a {
-    color: #9db9ff;
-}
-
-.share-page img.share-media {
-    width: 100%;
-    max-height: 82vh;
-    background: #000;
-    border-radius: .6rem;
-}
-
-/* Video is the hero: sized (aspect preserved) by an inline width/aspect-ratio to fill the viewport. */
-.share-video {
-    display: block;
-    margin: 1.25rem auto 0;
-    max-width: 96vw;
-    background: #000;
-    border-radius: .5rem;
-}
-
-/* Inline PDF preview */
-.share-pdf {
-    width: 100%;
-    height: 80vh;
-    border: 0;
-    border-radius: .6rem;
-    background: #fff;
-}
-
-/* Card for audio and generic downloadable files */
-.share-file {
-    background: #201b13;
-    border: 1px solid #3a3122;
-    border-radius: .6rem;
-    padding: 2.25rem 1.5rem;
-    text-align: center;
-}
-
-.share-file__icon {
-    color: var(--brand);
-}
-
-.share-file__icon svg {
-    display: inline-block;
-}
-
-.share-file__name {
-    color: #efe7d6;
-    font-weight: 700;
-    word-break: break-all;
-    margin-top: .35rem;
-}
-
-.share-file__meta {
-    color: #b8ad9a;
-    font-size: .9rem;
-    margin: .2rem 0 1.25rem;
-}
-
-/* Rendered markdown: line breaks come out of the renderer as real <br>/<p>, so no pre-wrap - it
-   would double every newline that is also in the HTML source. */
-.share-desc {
-    background: #1b1c1f;
-    border: 1px solid #2a2b2f;
-    border-radius: .5rem;
-    padding: .75rem 1rem;
-    color: #c9c9cc;
-}
-
-.share-desc p {
-    margin-bottom: .4rem;
-}
-
-.share-desc p:last-child,
-.share-desc ul:last-child,
-.share-desc ol:last-child {
-    margin-bottom: 0;
-}
-
-.share-desc a {
-    color: #9ec1ff;
-}
-
-.share-page .btn-outline-light {
-    --bs-btn-color: #efe7d6;
-    --bs-btn-border-color: #efe7d655;
-}
-
-.share-page .btn-danger {
-    --bs-btn-bg: var(--stamp);
-    --bs-btn-border-color: var(--stamp);
-}
-
-/* The shared footer on the dark share page: same cat, darker hairline + lighter ink. */
-.share-page .site-footer {
-    border-top-color: #2a2318;
-}
-
-.share-page .site-footer__inner {
-    color: #b8ad9a;
-}
-
-.share-page .site-footer__inner:hover {
-    color: #efe7d6;
-}
-
-/* Headings inherit the light page text here - the global ink colour would be invisible on dark. */
-.share-page h1, .share-page h2, .share-page h3, .share-page h4, .share-page h5,
-.share-page .h1, .share-page .h2, .share-page .h3, .share-page .h4, .share-page .h5 {
-    color: #efe7d6;
-}
-
-/* ── Flash toasts (post-action feedback) ─────────────────────────────────── */
 .flash-stack {
     position: fixed;
-    top: 1rem;
-    right: 1rem;
+    bottom: 1.25rem;
+    left: 50%;
     z-index: 1100;
     display: flex;
     flex-direction: column;
     gap: .5rem;
-    width: min(92vw, 26rem);
+    width: min(92vw, 28rem);
+    translate: -50% 0;
     pointer-events: none;
 }
 
-@media (max-width: 575.98px) {
-    .flash-stack {
-        left: .75rem;
-        right: .75rem;
-        top: .75rem;
-        width: auto;
-    }
-}
-
 .flash {
-    pointer-events: auto;
     display: flex;
     align-items: flex-start;
-    gap: .55rem;
-    padding: .7rem .8rem;
-    border-radius: .55rem;
-    border: 1px solid;
-    border-left-width: 4px;
-    box-shadow: 0 8px 24px #2a201826;
-    font-size: .9rem;
+    gap: .7rem;
+    padding: .85rem 1rem;
+    border-radius: 12px;
+    background: var(--ink);
+    color: #fff;
+    box-shadow: var(--pop-shadow);
     font-weight: 500;
-    line-height: 1.35;
-    animation: flash-in .22s ease;
+    pointer-events: auto;
+    animation: flash-in .2s ease;
 }
 
 .flash--out {
-    animation: flash-out .22s ease forwards;
+    opacity: 0;
+    transition: opacity .2s;
 }
 
 @keyframes flash-in {
     from {
         opacity: 0;
-        transform: translateX(12px);
-    }
-    to {
-        opacity: 1;
-        transform: none;
-    }
-}
-
-@keyframes flash-out {
-    to {
-        opacity: 0;
-        transform: translateX(12px);
+        transform: translateY(8px);
     }
 }
 
 .flash__icon {
     flex: none;
-    margin-top: .04rem;
+    color: #7fe0ac;
 }
 
-.flash__icon svg {
-    width: 18px;
-    height: 18px;
-    display: block;
+.flash--info .flash__icon {
+    color: #a7b0c0;
+}
+
+.flash--warning .flash__icon {
+    color: var(--orange);
+}
+
+.flash--danger .flash__icon {
+    color: #ff8a82;
 }
 
 .flash__text {
     flex: 1;
-    padding-top: .02rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .flash__close {
     flex: none;
     border: 0;
-    background: transparent;
-    font-size: 1.2rem;
-    line-height: 1;
-    padding: 0 .1rem;
-    cursor: pointer;
+    padding: 0 .15rem;
+    background: none;
     color: inherit;
-    opacity: .5;
+    font-size: 1.25rem;
+    line-height: 1.2;
+    opacity: .7;
 }
 
 .flash__close:hover {
     opacity: 1;
 }
 
-.flash--success {
-    background: #ecf3e3;
-    border-color: #7ea75a;
-    color: #33571f;
-}
-
-.flash--info {
-    background: #e7eefb;
-    border-color: #6f9de6;
-    color: #274a86;
-}
-
-.flash--warning {
-    background: #fbf1dd;
-    border-color: #d9ab52;
-    color: #785516;
-}
-
-.flash--danger {
-    background: #f8e5e1;
-    border-color: #cf6a5c;
-    color: #8a2f24;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .flash, .flash--out {
-        animation: none;
-    }
-}
-
-/* ── Footer - a tiny box-cat chasing wool, doubling as a quiet link home ──── */
-body.app-shell {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-}
-
-body.app-shell > main {
-    flex: 1 0 auto;
-}
-
-.site-footer {
-    flex: none;
-    text-align: center;
-    margin-top: 2.5rem;
-    padding: .8rem 0;
-    border-top: 1px solid var(--kraft-line);
-}
-
-.site-footer__inner {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: .45rem;
-    color: var(--ink-faint);
-    font-size: .8rem;
-    text-decoration: none;
-}
-
-.site-footer__inner:hover {
-    color: var(--ink-soft);
-}
-
-.site-footer__cat {
-    height: 22px;
-    width: auto;
-    display: block;
-    flex: none;
-    transition: transform .18s ease;
-}
-
-/* the cat gives a little pounce when you reach for it */
-.site-footer__inner:hover .site-footer__cat {
-    transform: translateY(-2px) rotate(-5deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .site-footer__cat {
-        transition: none;
-    }
-
-    .site-footer__inner:hover .site-footer__cat {
-        transform: none;
-    }
-}
-
-@media (max-width: 575.98px) {
-    .box-grid {
-        grid-template-columns: 1fr 1fr;
-    }
-}
-
-@media (max-width: 400px) {
-    .box-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* ── File-type icon slot (poster fallback in file rows) ──────────────────────
-   Same 80×48 footprint as .film-thumb, but a kraft chip with a Bootstrap Icons
-   glyph + extension text, tinted per kind. Rendered by _FileIcon.cshtml. */
-.type-thumb {
-    flex: none;
-    width: 80px;
-    height: 48px;
-    border-radius: .3rem;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: .05rem;
-    background: var(--kraft-sub);
-    border: 1px solid var(--kraft-line);
-}
-
-.type-thumb .bi {
-    font-size: 1.15rem;
-    line-height: 1;
-}
-
-.type-thumb__ext {
-    font-family: var(--mono);
-    font-size: .56rem;
-    font-weight: 700;
-    letter-spacing: .06em;
-    color: var(--ink-soft);
-    line-height: 1;
-}
-
-.type-thumb--video { color: var(--tape-deep); }
-.type-thumb--image { color: var(--open); }
-.type-thumb--audio { color: var(--brand-deep); }
-.type-thumb--pdf { color: var(--stamp); }
-.type-thumb--file { color: var(--ink-faint); }
-
-/* Shares grid: the no-poster placeholder shows the same file-type glyph + extension. */
-.film-card__ph {
-    flex-direction: column;
-    gap: .15rem;
-}
-
-.film-card__ph .bi {
-    font-size: 1.7rem;
-    line-height: 1;
-}
-
-.film-card__ph .film-card__ph-ext {
-    font-family: var(--mono);
-    font-size: .7rem;
-    letter-spacing: .06em;
-}
-
-/* ── Type-filter chips (sit beside the sortbar in a list header) ──────────── */
-.filterbar {
-    display: flex;
-    align-items: center;
-    gap: .25rem;
-    flex-wrap: wrap;
-}
-
-.filter-chip {
-    font-size: .82rem;
-    text-decoration: none;
-    color: var(--ink-soft);
-    padding: .1rem .5rem;
-    border: 1px solid var(--kraft-line);
-    border-radius: 1rem;
-    white-space: nowrap;
-}
-
-.filter-chip:hover {
-    color: var(--tape-deep);
-    background: var(--kraft-sub);
-}
-
-.filter-chip.is-active {
-    color: var(--ink);
-    font-weight: 700;
-    background: var(--kraft-sub);
-    border-color: var(--kraft-edge);
-}
-
-.filter-chip.is-disabled {
-    opacity: .4;
-    pointer-events: none;
-}
-
-.filter-chip__count {
-    color: var(--ink-faint);
-    font-size: .72rem;
-}
-
-@media (max-width: 575.98px) {
-    .filterbar {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-    }
-}
-
-/* Uploader chip: a stable colour dot + friendly name derived from the anonymous uploader's token,
-   so a box owner can tell one visitor's drops from another's. A link (on a box page) filters to just
-   that uploader; a static label (dashboard list) just identifies. */
+/* ── Uploader identity and location chips ────────────────────────────────── */
 .up-chip {
     display: inline-flex;
     align-items: center;
-    gap: .3rem;
-    text-decoration: none;
+    gap: .35rem;
     color: var(--ink-soft);
+    text-decoration: none;
     white-space: nowrap;
 }
 
 a.up-chip:hover {
-    color: var(--tape-deep);
+    color: var(--ink);
     text-decoration: underline;
 }
 
-.up-chip--static {
-    cursor: default;
-}
-
 .up-dot {
+    flex: none;
     width: .6rem;
     height: .6rem;
     border-radius: 50%;
-    flex: none;
-    /* Inset hairline so a pale dot still reads against the kraft background. */
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
-}
-
-/* ── Share view log: the per-day chart and the time chips ────────────────── */
-.view-log-chart {
-    position: relative;
-}
-
-.view-log-chart .vlog-bar {
-    fill: var(--brand-deep); /* validated against the card surface; plain --brand is too pale here */
-}
-
-.view-log-chart .vlog-bar.is-hover {
-    fill: var(--brand);
-}
-
-.view-log-chart .vlog-axis {
-    stroke: var(--kraft-line);
-}
-
-.view-log-chart .vlog-grid {
-    stroke: var(--kraft-line);
-    stroke-dasharray: 2 3;
-}
-
-.view-log-chart .vlog-label {
-    fill: var(--ink-faint);
-    font-size: .7rem;
-}
-
-.view-log-chart .vlog-tip {
-    position: absolute;
-    top: -.4rem;
-    background: var(--kraft-card);
-    border: 1px solid var(--kraft-line);
-    border-radius: .4rem;
-    padding: .1rem .45rem;
-    font-size: .75rem;
-    color: var(--ink-soft);
-    pointer-events: none;
-    white-space: nowrap;
-    box-shadow: 0 2px 6px rgba(42, 32, 24, .12);
-}
-
-.view-chip {
-    display: inline-block;
-    background: var(--kraft-sub);
-    border-radius: .35rem;
-    padding: 0 .4rem;
-    margin: 0 .25rem .25rem 0;
-    white-space: nowrap;
 }
 
 [data-geo] {
     cursor: pointer;
 }
 
-/* Where a drop-off came from, sitting beside the uploader chip on a file row. */
 .geo-chip {
-    border-bottom: 1px dotted var(--kraft-line);
+    text-decoration: underline dotted #151b2650;
+    text-underline-offset: 3px;
 }
 
-/* Tapping a [data-geo] chip opens this: place and provider, and the IP as a one-tap copy. */
+/* Opened by a [data-geo] chip: place, provider, and the IP as a one-tap copy */
 .geo-pop {
     position: absolute;
     z-index: 10;
-    background: var(--kraft-card);
-    border: 1px solid var(--kraft-line);
-    border-radius: .4rem;
-    padding: .3rem .55rem;
-    font-size: .8rem;
-    color: var(--ink-soft);
+    padding: .5rem .75rem;
+    border-radius: 10px;
+    background: var(--paper);
+    box-shadow: var(--pop-shadow);
+    font-size: .86rem;
     white-space: nowrap;
-    box-shadow: 0 2px 6px rgba(42, 32, 24, .12);
 }
 
-.geo-pop .geo-pop__ip {
+.geo-pop__ip {
     border: 0;
     padding: 0;
     background: none;
     color: inherit;
-    font-size: inherit;
+}
+
+/* ── View log ────────────────────────────────────────────────────────────── */
+.view-chip {
+    display: inline-block;
+    margin: 0 .25rem .3rem 0;
+    padding: .05rem .5rem;
+    border-radius: 6px;
+    background: var(--mist);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.view-log-chart {
+    position: relative;
+}
+
+.vlog-bar {
+    fill: var(--orange);
+}
+
+.vlog-bar.is-hover {
+    fill: var(--ink);
+}
+
+.vlog-axis, .vlog-grid {
+    stroke: var(--line);
+}
+
+.vlog-label {
+    fill: var(--ink-soft);
+    font-size: .72rem;
+}
+
+.vlog-tip {
+    position: absolute;
+    top: -.4rem;
+    padding: .2rem .55rem;
+    border-radius: 7px;
+    background: var(--ink);
+    color: #fff;
+    font-size: .8rem;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+    }
 }

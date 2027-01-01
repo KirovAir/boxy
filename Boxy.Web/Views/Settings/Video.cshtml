@@ -2,25 +2,21 @@
 @{
     ViewData["Title"] = "Video";
     ViewData["SettingsTab"] = "video";
-    var header = new PageHeader { Title = "Settings", Icon = PageIcon.Settings };
+    var header = new PageHeader { Title = "Settings" };
 }
 <partial name="_PageHeader" model="header"/>
 <partial name="_SettingsNav"/>
 
-<div class="d-flex align-items-end justify-content-between flex-wrap gap-2 mb-2">
-    <h2 class="h5 mb-0">Video</h2>
-</div>
-<p class="text-secondary small">
-    How Boxy handles videos that not every browser can play. Video that is already 8-bit H.264 is never
-    re-encoded, only repackaged where needed; H.265 and other formats go through the encoder. Originals are
-    never touched, and videos already processed keep what they have until you use Convert again.
+<h2>Video</h2>
+<p class="lede">
+    Some videos don't play in every browser. Boxy can make an extra copy that does. The original always stays as it is, and changes here count for new videos and for Convert again.
     @if (!Model.FromDb)
     {
-        <text>Currently using the built-in defaults - save to override them.</text>
+        <text>These are the defaults.</text>
     }
 </p>
 
-<div class="card" style="max-width: 640px;">
+<div class="card card--form">
     <div class="card-body">
         <form method="post" action="/settings/video">
             @Html.AntiForgeryToken()
@@ -31,8 +27,7 @@
                 <label class="form-check-label" for="neverReencode">Never re-encode videos</label>
             </div>
             <div class="form-text mb-4">
-                For a light server. Every video is repackaged only, whatever the uploader or the box picked, so
-                an H.265 phone clip stays H.265 and only plays where the browser can decode it.
+                For a light server. iPhone videos in H.265 then only play in browsers that support it.
             </div>
 
             <div class="form-check form-switch mb-1">
@@ -41,9 +36,7 @@
                 <label class="form-check-label" for="posters">Generate posters and thumbnails</label>
             </div>
             <div class="form-text mb-4">
-                Poster frames for videos and thumbnails for photos (including iPhone HEIC) - a quick
-                single-frame ffmpeg grab, independent of the setting above. Turn off to avoid every
-                ffmpeg call on a minimal server; the gallery then falls back to a file-type icon.
+                Pictures for videos and photos, iPhone HEIC included. Without them you see an icon per file type.
             </div>
 
             <div class="form-check form-switch mb-1">
@@ -52,14 +45,11 @@
                 <label class="form-check-label" for="hls">Package for iPhone and Safari (HLS)</label>
             </div>
             <div class="form-text mb-4">
-                Repackages each video into the streaming form Safari handles best, so playback and
-                scrubbing stay smooth on iPhones even over slow connections. No re-encode and no quality loss,
-                but it roughly doubles the disk a video's converted files take. Applies from the next
-                conversion; use Convert again on an existing video to add it.
+                Keeps playing and skipping smooth on iPhones and in Safari, without losing quality. Converted videos take about twice the disk space.
             </div>
 
             <label class="form-label" for="defaultProfile">Default conversion</label>
-            <select name="defaultProfile" id="defaultProfile" class="form-select mb-1" style="max-width: 24rem;">
+            <select name="defaultProfile" id="defaultProfile" class="form-select mb-1 field-medium">
                 @foreach (var p in ConversionProfiles.Choices)
                 {
                     <option value="@p" selected="@(p == Model.DefaultProfile)">@ConversionProfiles.Label(p)</option>
@@ -68,13 +58,11 @@
             <partial name="_ConversionHelp" model='new ConversionHelpVm { SelectId = "defaultProfile", Selected = Model.DefaultProfile }'/>
             <div class="form-text mb-4">
                 What a video becomes when the uploader doesn't pick anything else. Boxes have their own default.
-                Converting an H.265 phone clip is
-                a full encode, so on a small server consider <span class="mono">medium</span> for the encoding
-                speed below, or the GPU.
+                On a small server, pick a faster encoding speed below.
             </div>
 
             <label class="form-label" for="crf">Quality</label>
-            <div class="input-group mb-1" style="max-width: 18rem;">
+            <div class="input-group mb-1 field-narrow">
                 <input type="number" name="crf" id="crf" class="form-control" min="14" max="35" value="@Model.Crf"/>
                 <span class="input-group-text text-secondary">CRF</span>
             </div>
@@ -85,7 +73,7 @@
             </div>
 
             <label class="form-label" for="maxedge">Max resolution</label>
-            <div class="input-group mb-1" style="max-width: 18rem;">
+            <div class="input-group mb-1 field-narrow">
                 <input type="number" name="maxLongEdge" id="maxedge" class="form-control" min="0" max="4320"
                        value="@Model.MaxLongEdge"/>
                 <span class="input-group-text text-secondary">px</span>
@@ -99,25 +87,20 @@
             </div>
 
             <label class="form-label" for="encoder">Encoder</label>
-            <select name="encoder" id="encoder" class="form-select mb-1" style="max-width: 24rem;">
+            <select name="encoder" id="encoder" class="form-select mb-1 field-medium">
                 <option value="@VideoEncoder.Software" selected="@(Model.Encoder == VideoEncoder.Software)">
                     Software (CPU)
                 </option>
                 <option value="@VideoEncoder.Hardware" selected="@(Model.Encoder == VideoEncoder.Hardware)"
                         disabled="@(!Model.GpuAvailable)">
-                    Hardware (GPU)@(Model.GpuAvailable ? "" : " - not available on this server")
+                    Hardware (GPU)@(Model.GpuAvailable ? "" : " , not available on this server")
                 </option>
             </select>
             <div class="form-text mb-4">
                 @if (Model.GpuAvailable)
                 {
                     <text>
-                        The CPU gives the best quality per byte and is slow: roughly real time for 1080p, and
-                        several times that for 4K. The GPU is ten to thirty times faster and needs more bits for
-                        the same picture, so files come out bigger, or the same size and slightly softer. With
-                        H.265 phone clips going through the encoder, that trade is usually worth it.
-                        The quality number below means something different to each of them, so expect to
-                        re-tune it if you switch. A hardware encode that fails falls back to the CPU on its own.
+                        The GPU is ten to thirty times faster. The CPU makes smaller files at the same quality. The quality number below means something different for each, so check it after switching. If the GPU fails, the CPU takes over.
                     </text>
                 }
                 else
@@ -131,7 +114,7 @@
             </div>
 
             <label class="form-label" for="preset">Encoding speed</label>
-            <select name="preset" id="preset" class="form-select mb-1" style="max-width: 18rem;">
+            <select name="preset" id="preset" class="form-select mb-1 field-narrow">
                 @foreach (var p in VideoSettings.AllowedPresets)
                 {
                     <option value="@p" selected="@(string.Equals(Model.Preset, p, StringComparison.OrdinalIgnoreCase))">@p</option>
@@ -144,7 +127,7 @@
             </div>
 
             <label class="form-label" for="maxrate">Max bitrate</label>
-            <div class="input-group mb-1" style="max-width: 18rem;">
+            <div class="input-group mb-1 field-narrow">
                 <input type="number" name="maxrateKbps" id="maxrate" class="form-control" min="0" max="100000"
                        value="@Model.MaxrateKbps"/>
                 <span class="input-group-text text-secondary">kbps</span>

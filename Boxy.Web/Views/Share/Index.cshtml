@@ -1,17 +1,16 @@
 @model ShareViewModel
 @{
     Layout = null;
+    ViewData["DarkPage"] = true;
+    ViewData["ThemeColor"] = "#151b26";
     var isVideo = Model.Kind == MediaKind.Video;
+    var fileName = Model.OriginalFileName ?? Model.Title;
 }
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
 <head>
-    <meta charset="utf-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>@Brand.Title(Model.Title)</title>
-    @* A share is an unlisted link, not a web page: whoever holds the URL may look, search engines may
-       not remember it. Every other page gets this via _Layout; this one is layoutless, so say it here. *@
-    <meta name="robots" content="noindex"/>
+    <partial name="_Head"/>
     @if (!string.IsNullOrWhiteSpace(Model.Description))
     {
         <meta name="description" content="@Descriptions.ToPlainText(Model.Description)"/>
@@ -46,339 +45,93 @@
         <meta name="twitter:description" content="@Descriptions.ToPlainText(Model.Description)"/>
     }
     <meta name="twitter:image" content="@Model.OgImageUrl"/>
-
-    <link rel="icon" type="image/png" href="/img/favicon.png" asp-append-version="true"/>
-    <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" asp-append-version="true"/>
-    <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" asp-append-version="true"/>
-    <link rel="stylesheet" href="/css/custom.css" asp-append-version="true"/>
 </head>
 <body class="share-page">
 <main class="share-main">
-    @* Content first: the shared file is the hero; the brand signs off in the footer. *@
-    @if (Model.Kind == MediaKind.Video)
+    @if (isVideo)
     {
-        // Fill the viewport (aspect preserved) so the video is big by default; native controls carry fullscreen.
+        // Sized to the viewport by aspect ratio, so the video is as big as it can be without cropping.
         var fit = Model.Width is int vw && Model.Height is int vh && vw > 0 && vh > 0
-            ? $"width:min(96vw, 1600px, calc(85vh * {vw} / {vh}));aspect-ratio:{vw} / {vh}"
-            : "width:min(96vw, 1600px);max-height:85vh";
-        @* Best source first. A browser takes the first one it can actually decode and skips the rest, so
-           the H.265 rendition (which names itself precisely) is offered ahead of the H.264 one (which
-           deliberately does not). See VideoSource. *@
-        <video class="share-video" controls playsinline preload="metadata" poster="@Model.PosterUrl" style="@fit"
-               data-fallback="@Model.FileUrl">
-            @foreach (var source in Model.Sources)
-            {
-                <source src="@source.Url" type="@source.Type"/>
-            }
-            Your browser can’t play this video.
-        </video>
-        <div id="noCodec" class="share-file d-none">
-            <div class="share-file__icon">
-                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                    <path d="M14 2v6h6"/>
-                </svg>
-            </div>
-            <div class="share-file__name">Your browser can’t play this video’s format.</div>
-            @if (Model.CanDownload)
-            {
-                <div class="share-file__meta">Download it and open it in a player like VLC.</div>
-                <a href="@Model.DownloadUrl" class="btn btn-primary">Download</a>
-            }
-            else
-            {
-                <div class="share-file__meta">Downloads are turned off for this share, so ask whoever sent it
-                    for the file.
-                </div>
-            }
+            ? $"width:min(100%, calc(82vh * {vw} / {vh}));aspect-ratio:{vw} / {vh}"
+            : "width:min(100%, 1600px);max-height:82vh";
+        <div class="share-stage">
+            <img src="@Model.PosterUrl" alt="" class="share-glow" aria-hidden="true"/>
+            @* Best source first: a browser takes the first one it can decode. See VideoSource. *@
+            <video class="share-video" controls playsinline preload="metadata" poster="@Model.PosterUrl" style="@fit"
+                   data-fallback="@Model.FileUrl">
+                @foreach (var source in Model.Sources)
+                {
+                    <source src="@source.Url" type="@source.Type"/>
+                }
+            </video>
         </div>
-    }
-    <div class="share-body">
-        @if (Model.Kind == MediaKind.Image)
-        {
-            <a href="@Model.FileUrl" target="_blank" rel="noopener"><img src="@Model.FileUrl" alt="@Model.Title"
-                                                                         class="share-media"/></a>
-        }
-        else if (Model.Kind == MediaKind.Pdf)
-        {
-            <iframe src="@Model.FileUrl" class="share-pdf" title="@Model.Title"></iframe>
-        }
-        else if (Model.Kind == MediaKind.Audio)
-        {
+        <div id="noCodec" class="share-body d-none">
             <div class="share-file">
-                <div class="share-file__icon">
-                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M9 18V5l12-2v13"/>
-                        <circle cx="6" cy="18" r="3"/>
-                        <circle cx="18" cy="16" r="3"/>
-                    </svg>
-                </div>
-                <div class="share-file__name">@(Model.OriginalFileName ?? Model.Title)</div>
-                <audio controls src="@Model.FileUrl" style="width:100%;margin-top:1rem"></audio>
-            </div>
-        }
-        else if (Model.Kind == MediaKind.File)
-        {
-            <div class="share-file">
-                <div class="share-file__icon">
-                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                        <path d="M14 2v6h6"/>
-                    </svg>
-                </div>
-                <div class="share-file__name">@(Model.OriginalFileName ?? Model.Title)</div>
-                <div class="share-file__meta">@Human(Model.SizeBytes)</div>
+                <i class="bi bi-film share-file__icon" aria-hidden="true"></i>
+                <div class="share-file__name">@T["Your browser can't play this video"]</div>
+                <div class="share-file__meta">@T[Model.CanDownload ? "Download it and open it in a player like VLC." : "Ask whoever shared it for the file, or try another browser."]</div>
                 @if (Model.CanDownload)
                 {
-                    <a href="@Model.DownloadUrl" class="btn btn-primary">Download</a>
+                    <a href="@Model.DownloadUrl" class="btn btn-primary">@T["Download"]</a>
                 }
-                else if (Model.DownloadLimitReached)
+            </div>
+        </div>
+    }
+    else if (Model.Kind == MediaKind.Image)
+    {
+        <div class="share-stage">
+            <img src="@Model.PosterUrl" alt="" class="share-glow" aria-hidden="true"/>
+            <a href="@Model.FileUrl" target="_blank" rel="noopener"><img src="@Model.FileUrl" alt="@Model.Title" class="share-media"/></a>
+        </div>
+    }
+    else if (Model.Kind == MediaKind.Pdf)
+    {
+        <iframe src="@Model.FileUrl" class="share-pdf" title="@Model.Title"></iframe>
+    }
+    <div class="share-body">
+        @if (Model.Kind is MediaKind.Audio or MediaKind.File)
+        {
+            <div class="share-file">
+                <i class="bi @MediaKinds.IconClass(Model.Kind) share-file__icon" aria-hidden="true"></i>
+                <div class="share-file__name">@fileName</div>
+                <div class="share-file__meta">@Format.Bytes(Model.SizeBytes)</div>
+                @if (Model.Kind == MediaKind.Audio)
                 {
-                    <div class="text-secondary small">Download limit reached.</div>
+                    <audio controls src="@Model.FileUrl"></audio>
                 }
             </div>
         }
 
         <div class="share-info">
-            <h1 class="share-title">@Model.Title</h1>
-            <div class="share-meta">
-                <span class="text-secondary small">@Model.Views view@(Model.Views == 1 ? "" : "s")</span>
-                <button id="likeBtn" type="button"
-                        class="btn btn-sm @(Model.LikedByMe ? "btn-danger" : "btn-outline-light")"
-                        data-slug="@Model.Slug">
-                    ♥ <span id="likeCount">@Model.Likes</span>
-                </button>
-                @if (Model.Kind != MediaKind.File && Model.CanDownload)
+            <div>
+                <h1 class="share-title">@Model.Title</h1>
+                <span class="text-secondary">@(Model.Views == 1 ? T["1 view"] : T["{0} views", Model.Views])</span>
+                @if (Model.DownloadLimitReached)
                 {
-                    <a href="@Model.DownloadUrl"
-                       class="btn btn-sm btn-outline-light">Download@(Model.Kind == MediaKind.Video ? " original" : "")</a>
-                }
-                else if (Model.Kind != MediaKind.File && Model.DownloadLimitReached)
-                {
-                    <span class="text-secondary small">Download limit reached</span>
+                    <span class="text-secondary ms-3">@T["Download limit reached"]</span>
                 }
             </div>
-            @if (!string.IsNullOrWhiteSpace(Model.Description))
-            {
-                <div class="share-desc">@Html.Raw(Descriptions.ToHtml(Model.Description))</div>
-            }
+            <div class="share-actions">
+                <button id="likeBtn" type="button" class="btn btn-light like-btn @(Model.LikedByMe ? "is-liked" : "")"
+                        aria-label="@T["Like"]" aria-pressed="@(Model.LikedByMe ? "true" : "false")" data-slug="@Model.Slug">
+                    <i class="bi bi-heart-fill" aria-hidden="true"></i> <span id="likeCount">@Model.Likes</span>
+                </button>
+                <button type="button" class="btn btn-light" data-copy="@Model.PageUrl">@T["Copy link"]</button>
+                @if (Model.CanDownload)
+                {
+                    <a href="@Model.DownloadUrl" class="btn btn-primary"><i class="bi bi-download" aria-hidden="true"></i> @T["Download"]</a>
+                }
+            </div>
         </div>
+        @if (!string.IsNullOrWhiteSpace(Model.Description))
+        {
+            <div class="share-desc">@Html.Raw(Descriptions.ToHtml(Model.Description))</div>
+        }
     </div>
 </main>
 <partial name="_Footer"/>
-<script>
-    (function () {
-        // Two different failures, which must not be treated the same way.
-        //
-        // A DEAD CONNECTION. iOS gives up for good when a range request dies mid-stream (a scrub burst
-        // tripping the proxy, a Wi-Fi/cellular hand-off): the element lands in a fatal error or an endless
-        // stall and the native controls never retry. Desktop browsers reconnect on their own. So remember
-        // the position, reload, seek back and resume - capped, so a genuinely dead link still surfaces the
-        // browser's error UI instead of looping.
-        //
-        // A MISSING DECODER. The player is offered the H.265 rendition first and the H.264 one behind it,
-        // and a browser that knows it can't decode H.265 skips that source by itself - no JS needed. But a
-        // browser that ACCEPTS the source and then fails to decode it is a dead end: per the HTML spec,
-        // once decoding has begun a decode error aborts resource selection outright, so it will NOT fall
-        // through to the next <source> on its own. Nobody rescues that but us.
-        //
-        // Reloading an undecodable file, which is what this used to do to every error, fixes neither.
-        var media = document.querySelector('video.share-video, .share-file audio');
-        if (!media) return;
-
-        var fallback = media.getAttribute('data-fallback');
-        var swapped = false;
-        var everPlayed = false;
-        var attempts = 0;
-        var lastTime = 0;
-        var stuckMs = 0;
-
-        // Whether a single frame has ever made it to the screen. This is what tells the two failures
-        // apart: a decoder that has been running cannot suddenly be missing.
-        media.addEventListener('timeupdate', function () {
-            if (media.currentTime > 0) everPlayed = true;
-        });
-
-        // Reload whatever the element is pointing at, keeping the viewer's place.
-        function reload() {
-            var at = media.currentTime;
-            var resume = !media.paused && !media.ended;
-            var scrubbed = false;
-            function noteScrub() { scrubbed = true; }
-            media.load();
-            media.addEventListener('seeking', noteScrub);
-            media.addEventListener('loadedmetadata', function seekBack() {
-                media.removeEventListener('loadedmetadata', seekBack);
-                media.removeEventListener('seeking', noteScrub);
-                // Only restore the remembered spot if the viewer didn't scrub while the reload was in
-                // flight. Metadata can take seconds on a slow link, and warping them forward to a stale
-                // position they had already left is exactly the "it suddenly jumps way ahead" bug.
-                if (at > 0 && !scrubbed) media.currentTime = at;
-                if (resume) {
-                    var p = media.play();
-                    if (p && p.catch) p.catch(function () {});
-                }
-            });
-        }
-
-        function recover() {
-            if (attempts >= 3) return;
-            attempts++;
-            // Gentlest unwedge first: a hair's-width seek makes the pipeline re-evaluate its buffers
-            // without throwing them away (what hls.js does for a stalled buffer). The full reload is the
-            // sledgehammer for whatever survives it - and any real progress resets the escalation.
-            if (attempts === 1 && media.currentTime > 0) {
-                media.currentTime = media.currentTime + 0.1;
-                return;
-            }
-
-            reload();
-        }
-
-        // Drop to the source that always plays. Setting src wins over the <source> children, so this
-        // pins the element to the H.264 file and there is nothing left to fall through to.
-        function useFallback() {
-            swapped = true;
-            media.src = fallback;
-            reload();
-        }
-
-        function showNoCodec() {
-            var panel = document.getElementById('noCodec');
-            if (!panel) return;
-            media.classList.add('d-none');
-            panel.classList.remove('d-none');
-        }
-
-        media.addEventListener('error', function () {
-            var code = media.error ? media.error.code : 0;
-
-            // 4 = MEDIA_ERR_SRC_NOT_SUPPORTED: no source could be used at all. Always a codec problem.
-            // 3 = MEDIA_ERR_DECODE, but ONLY when nothing ever played. The same code is also raised by a
-            // corrupt range read part-way through a stream that had been decoding perfectly well - the iOS
-            // scrub-death case - and a decoder that has been running is plainly not a decoder that is
-            // missing. Treating that as "no codec" would hide the player on a video the viewer was
-            // watching, so it goes to the reload path with every other mid-stream failure.
-            var missingCodec = code === 4 || (code === 3 && !everPlayed);
-            if (missingCodec) {
-                if (fallback && !swapped && media.currentSrc !== fallback) {
-                    useFallback();
-                } else {
-                    // Already on the file that plays everywhere and it still won't decode: a "don't convert
-                    // it" upload in a codec this browser doesn't have. Say so, rather than leaving a black
-                    // rectangle with no explanation.
-                    showNoCodec();
-                }
-
-                return;
-            }
-
-            recover();
-        });
-
-        // A load that dies before the metadata arrives fails the <source> it was trying, not the video.
-        // Once the last one has failed the element is left without a source: no error event up here, and
-        // nothing for the watchdog below to see because nothing is playing. Play then stays dead until
-        // the page is refreshed, over what may have been a network hiccup while the page opened (the
-        // metadata is fetched right then). So run the list again a few times, spaced out, before
-        // concluding that this browser really can't play any of them.
-        var lastSource = media.querySelector('source:last-of-type');
-        var sourceRetries = 0;
-        if (lastSource) {
-            lastSource.addEventListener('error', function () {
-                if (sourceRetries >= 3) {
-                    showNoCodec();
-                    return;
-                }
-
-                sourceRetries++;
-                setTimeout(function () {
-                    // 3 = NETWORK_NO_SOURCE. Anything else means another recovery already got it going.
-                    if (media.networkState === 3) reload();
-                }, sourceRetries * 2000);
-            });
-            media.addEventListener('loadedmetadata', function () {
-                sourceRetries = 0;
-            });
-        }
-
-        // The silent failure mode: no error event, the pipeline just stops making progress. It matters
-        // most on Safari, which often fires NO error for a dead HLS segment or a killed range request -
-        // playback just stops. But "no progress" alone is not death: on a slow connection the clock
-        // legitimately stands still while the buffer fills. So the watchdog only counts a stretch as
-        // stuck when the BUFFER has stopped moving too; download activity of any kind resets it. A seek
-        // still gets extra rope on top: reloading mid-seek restarts the whole wait on the same slow link.
-        var lastBufEnd = -1;
-        setInterval(function () {
-            var bufEnd = 0;
-            try {
-                for (var i = 0; i < media.buffered.length; i++) bufEnd = Math.max(bufEnd, media.buffered.end(i));
-            } catch (e) {
-            }
-
-            if (media.paused || media.ended) {
-                stuckMs = 0;
-            } else if (media.currentTime !== lastTime) {
-                stuckMs = 0;
-                attempts = 0; // real progress again: future hiccups may recover anew
-            } else if (media.readyState < 3 && bufEnd === lastBufEnd) { // starved AND nothing arriving
-                stuckMs += 3000;
-                if (stuckMs >= (media.seeking ? 45000 : 15000)) {
-                    stuckMs = 0;
-                    recover();
-                }
-            } else {
-                stuckMs = 0; // idle-but-downloading, or briefly below HAVE_FUTURE_DATA: not dead
-            }
-
-            lastTime = media.currentTime;
-            lastBufEnd = bufEnd;
-        }, 3000);
-    })();
-
-    (function () {
-        var likeBtn = document.getElementById('likeBtn');
-        if (!likeBtn) return;
-        likeBtn.addEventListener('click', function () {
-            likeBtn.disabled = true;
-            fetch('/api/media/' + likeBtn.getAttribute('data-slug') + '/like', {method: 'POST'})
-                .then(function (r) {
-                    return r.ok ? r.json() : null;
-                })
-                .then(function (d) {
-                    if (d) {
-                        document.getElementById('likeCount').textContent = d.likes;
-                        likeBtn.className = 'btn btn-sm ' + (d.liked ? 'btn-danger' : 'btn-outline-light');
-                    }
-                })
-                .catch(function () {
-                })
-                .then(function () {
-                    likeBtn.disabled = false;
-                });
-        });
-    })();
-</script>
+<partial name="_ScriptTexts"/>
+<script src="/js/boxy.js" asp-append-version="true"></script>
+<script src="/js/share.js" asp-append-version="true"></script>
 </body>
 </html>
-
-@functions {
-
-    private static string Human(long bytes)
-    {
-        string[] units = ["B", "KB", "MB", "GB", "TB"];
-        double n = bytes;
-        var u = 0;
-        while (n >= 1024 && u < units.Length - 1)
-        {
-            n /= 1024;
-            u++;
-        }
-
-        return $"{n:0.#} {units[u]}";
-    }
-
-}

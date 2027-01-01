@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>@Brand.Title(ViewData["Title"] as string)</title>
+    @{ ViewData["ThemeColor"] = "#ffd68f"; }
+    <partial name="_Head"/>
+</head>
+<body>
+<partial name="_Flash"/>
+<div class="auth">
+    <div class="auth__brand">
+        <img src="/img/boxy-logo-mono.svg" alt="Boxy" class="brand-logo align-self-start" asp-append-version="true"/>
+        <div class="auth__cat" aria-hidden="true">
+            <partial name="_PeekingCat"/>
+        </div>
+    </div>
+    <main class="auth__form">
+        <h1 class="mb-4">@ViewData["Heading"]</h1>
+        @if (ViewBag.Error is string error)
+        {
+            <div class="alert alert-danger py-2" role="alert">@error</div>
+        }
+        @RenderBody()
+    </main>
+</div>
+<script src="/js/cat.js" asp-append-version="true"></script>
+</body>
+</html>

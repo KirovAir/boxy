@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Security.Claims;
 using Boxy.Data;
 using Boxy.Data.Entities;
@@ -46,7 +48,7 @@ public class UserService(IDbContextFactory<AppDbContext> dbFactory, IBlobStore s
     public async Task<(User? User, string? Error)> RegisterAsync(
         string? email, string? username, string? password, string? name, UserRole role, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(email) || !LooksLikeEmail(email))
+        if (string.IsNullOrWhiteSpace(email) || !EmailAddress.IsPlausible(email))
         {
             return (null, "Enter a valid email address.");
         }
@@ -118,7 +120,7 @@ public class UserService(IDbContextFactory<AppDbContext> dbFactory, IBlobStore s
     /// invalid or already-taken input; null on success.</summary>
     public async Task<string?> UpdateIdentityAsync(int id, string? email, string? username, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(email) || !LooksLikeEmail(email))
+        if (string.IsNullOrWhiteSpace(email) || !EmailAddress.IsPlausible(email))
         {
             return "Enter a valid email address.";
         }
@@ -249,6 +251,14 @@ public class UserService(IDbContextFactory<AppDbContext> dbFactory, IBlobStore s
         return true;
     }
 
+    public const string PasswordStampClaim = "pwd";
+
+    /// <summary>Changes with the password, so a session from before the change can be told apart.</summary>
+    public static string PasswordStamp(User user)
+    {
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(user.PasswordHash)))[..16];
+    }
+
     public static ClaimsPrincipal CreatePrincipal(User user)
     {
         var identity = new ClaimsIdentity(
@@ -256,7 +266,8 @@ public class UserService(IDbContextFactory<AppDbContext> dbFactory, IBlobStore s
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Name, user.Name ?? user.Username ?? user.Email),
             new Claim(ClaimTypes.Email, user.Email),
-            new Claim(ClaimTypes.Role, user.Role.ToString())
+            new Claim(ClaimTypes.Role, user.Role.ToString()),
+            new Claim(PasswordStampClaim, PasswordStamp(user))
         ], CookieAuthenticationDefaults.AuthenticationScheme);
         return new ClaimsPrincipal(identity);
     }
@@ -347,12 +358,6 @@ public class UserService(IDbContextFactory<AppDbContext> dbFactory, IBlobStore s
     private static string? NormalizeOrNull(string? value)
     {
         return string.IsNullOrWhiteSpace(value) ? null : Normalize(value);
-    }
-
-    private static bool LooksLikeEmail(string email)
-    {
-        var at = email.IndexOf('@');
-        return at > 0 && email.IndexOf('.', at) > at + 1 && !email.EndsWith('.');
     }
 
     // Letters, digits, dot, dash, underscore - and never '@', so a username can't collide with an email

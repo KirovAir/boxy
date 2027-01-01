@@ -10,15 +10,16 @@ public class HomeController : Controller
         return Redirect("/dashboard");
     }
 
-    [HttpGet("/error")]
+    [Route("/error")]
     public IActionResult Error()
     {
-        return View();
+        return View("StatusPage", StatusCodes.Status500InternalServerError);
     }
 
     // Friendly page for any error status (404 etc.) - reached via UseStatusCodePagesWithReExecute
-    // so a missing upload box or video shows a message instead of a blank screen.
-    [HttpGet("/status/{code:int}")]
+    // so a missing upload box or video shows a message instead of a blank screen. Any method: a failed POST
+    // is re-executed as a POST, and would otherwise turn into a 405.
+    [Route("/status/{code:int}")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult Status(int code)
     {

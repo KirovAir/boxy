@@ -38,8 +38,8 @@
 }
 @if (Model.Total > 0)
 {
-    <div class="pager mt-3">
-        <span class="pager__info">@Model.FirstItem–@Model.LastItem of @Model.Total @Model.Noun</span>
+    <div class="pager">
+        <span>@Model.FirstItem to @Model.LastItem of @Model.Total @Model.Noun</span>
         @if (Model.Pages > 1)
         {
             <nav class="pager__links" aria-label="Pagination">

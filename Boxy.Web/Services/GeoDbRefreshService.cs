@@ -39,7 +39,7 @@ public class GeoDbRefreshService(
             {
                 logger.LogWarning(ex, "Geo database refresh failed");
             }
-        } while (await SafeWaitAsync(timer, stoppingToken));
+        } while (await timer.WaitAsync(stoppingToken));
     }
 
     private async Task RefreshAsync(CancellationToken ct)
@@ -104,17 +104,5 @@ public class GeoDbRefreshService(
 
         logger.LogWarning("Geo database not available upstream: {Name}", name);
         return false;
-    }
-
-    private static async Task<bool> SafeWaitAsync(PeriodicTimer timer, CancellationToken ct)
-    {
-        try
-        {
-            return await timer.WaitForNextTickAsync(ct);
-        }
-        catch (OperationCanceledException)
-        {
-            return false;
-        }
     }
 }

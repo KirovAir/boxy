@@ -8,6 +8,12 @@ namespace Boxy.Web.Extensions;
 /// <see cref="MediaItem.Kind"/> column, so they are plain indexed SQL predicates.</summary>
 public static class MediaQueryExtensions
 {
+    /// <summary>What an account may manage: its own shares, and whatever was dropped in its boxes.</summary>
+    public static IQueryable<MediaItem> OwnedBy(this IQueryable<MediaItem> query, int userId)
+    {
+        return query.Where(m => m.OwnerId == userId || (m.BucketId != null && m.Bucket!.OwnerId == userId));
+    }
+
     public static IQueryable<MediaItem> WhereFacets(this IQueryable<MediaItem> query, MediaFilter filter)
     {
         if (filter.Kind is { } kind)

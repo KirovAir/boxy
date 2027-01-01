@@ -1,9 +1,9 @@
 using Boxy.Data;
 using Boxy.Data.Entities;
-using Boxy.Data.Extensions;
 using Boxy.Web.Models;
 using Boxy.Web.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 
 namespace Boxy.Web.Controllers;
 
@@ -21,6 +21,8 @@ public class UploadController(
     UploadFinalizer finalizer,
     IBlobStore storage,
     MediaProcessingQueue queue,
+    QuotaService quota,
+    IStringLocalizer<Texts> texts,
     ILogger<UploadController> logger) : Controller
 {
     /// <summary>
@@ -77,7 +79,7 @@ public class UploadController(
             UploadedCount = ok,
             MyUploads = mine,
             SharedItems = shared,
-            MaxBytes = await MaxUploadBytesAsync(bucket)
+            MaxBytes = await quota.MaxUploadBytesAsync(bucket.OwnerId)
         });
     }
 
@@ -94,7 +96,7 @@ public class UploadController(
         }
 
         var token = GetOrCreateUploaderToken();
-        var maxBytes = await MaxUploadBytesAsync(bucket);
+        var maxBytes = await quota.MaxUploadBytesAsync(bucket.OwnerId);
         var count = 0;
 
         // Note: the body is already on disk by the time we get here. MVC's form value provider reads the
@@ -141,47 +143,17 @@ public class UploadController(
         var bucket = await FindBucketAsync(slug);
         if (bucket is null || !bucket.IsOpen)
         {
-            return NotFound();
+            return BoxClosed();
         }
 
-        try
-        {
-            await chunked.WriteChunkAsync(uploadId, index, Request.Body, await MaxUploadBytesAsync(bucket), ct);
-            return Ok();
-        }
-        catch (UploadTooLargeException ex)
-        {
-            return BadRequest(new { error = $"That file is over the {ex.MaxBytes / 1024 / 1024} MB limit for this box." });
-        }
-        catch (StorageFullException)
-        {
-            return StorageFull();
-        }
-        catch (ChunkTooLargeException)
-        {
-            return StatusCode(StatusCodes.Status413PayloadTooLarge, new { error = "That chunk is too large." });
-        }
-        catch (Exception ex) when (ex is Microsoft.AspNetCore.Http.BadHttpRequestException or OperationCanceledException or IOException)
-        {
-            // The client hung up mid-chunk: a dropped mobile connection, or the uploader's own stall-watchdog
-            // aborting a stuck chunk so it can retry. Not a server error - the client re-sends and the staged
-            // part is overwritten - so answer with a retryable status rather than letting an unhandled 500
-            // and a full stack trace land in the log for every flaky-link blip.
-            logger.LogDebug(ex, "Chunk {Index} for upload {UploadId} was interrupted by the client", index, uploadId);
-            return StatusCode(StatusCodes.Status408RequestTimeout);
-        }
-        catch (ArgumentException)
-        {
-            return BadRequest();
-        }
+        return await UploadResults.StoreChunkAsync(
+            async () => await chunked.WriteChunkAsync(uploadId, index, Request.Body, await quota.MaxUploadBytesAsync(bucket.OwnerId, ct), ct),
+            texts, logger);
     }
 
-    private ObjectResult StorageFull()
+    private NotFoundObjectResult BoxClosed()
     {
-        return new ObjectResult(new { error = "This server is out of storage space. Try again later." })
-        {
-            StatusCode = StatusCodes.Status507InsufficientStorage
-        };
+        return NotFound(new { error = texts["This box was closed while you were uploading."].Value });
     }
 
     // Which chunk indices are already stored - lets the client resume an interrupted upload by
@@ -193,7 +165,7 @@ public class UploadController(
         var bucket = await FindBucketAsync(slug);
         if (bucket is null || !bucket.IsOpen)
         {
-            return NotFound();
+            return BoxClosed();
         }
 
         try
@@ -216,19 +188,21 @@ public class UploadController(
         var bucket = await FindBucketAsync(slug);
         if (bucket is null || !bucket.IsOpen)
         {
-            return NotFound();
+            return BoxClosed();
         }
 
         var token = GetOrCreateUploaderToken();
         var layout = new UploadLayout(size, chunkSize, total);
-        var maxBytes = await MaxUploadBytesAsync(bucket);
+        var maxBytes = await quota.MaxUploadBytesAsync(bucket.OwnerId);
         var profile = ProfileForDrop(bucket);
         var (bucketId, ownerId) = (bucket.Id, bucket.OwnerId);
         // Read off the request now: assembly is detached and outlives it.
         var ip = GeoLookup.ClientIp(Request);
 
-        var run = finalizer.StartOrJoin(uploadId, (services, ct) => AssembleAsync(services,
-            chunked => chunked.CompleteAsync(uploadId, layout, name, bucketId, false, token, ip,
+        string full = texts["This box is full. Let the person who sent you the link know."];
+
+        var run = finalizer.StartOrJoin(uploadId, (services, ct) => UploadResults.AssembleAsync(services, full,
+            async chunked => await chunked.CompleteAsync(uploadId, layout, name, bucketId, false, token, ip,
                 profile: profile, maxBytes: maxBytes, quotaOwnerId: ownerId, ct: ct)));
 
         return await UploadResults.AwaitOrAcceptAsync(run);
@@ -239,43 +213,7 @@ public class UploadController(
     public async Task<IActionResult> CompleteStatus(string slug, [FromQuery] string uploadId)
     {
         var bucket = await FindBucketAsync(slug);
-        return bucket is null || !bucket.IsOpen ? NotFound() : UploadResults.Describe(finalizer.Find(uploadId));
-    }
-
-    // Runs the assembly and turns every way it can fail into something the client can act on. Any failure
-    // has already discarded the staged parts, so all of these are "start over" answers.
-    private async Task<UploadOutcome> AssembleAsync(IServiceProvider services, Func<ChunkedUploadService, Task<MediaItem>> assemble)
-    {
-        try
-        {
-            var item = await assemble(services.GetRequiredService<ChunkedUploadService>());
-            return UploadOutcome.Done(item.Slug, item.Title);
-        }
-        catch (UploadTooLargeException ex)
-        {
-            return UploadOutcome.Failed($"That file is over the {ex.MaxBytes / 1024 / 1024} MB limit for this box.");
-        }
-        catch (QuotaExceededException)
-        {
-            return UploadOutcome.Failed("This box is full - the owner is out of storage space.");
-        }
-        catch (StorageFullException)
-        {
-            return UploadOutcome.Failed("This server is out of storage space. Try again later.");
-        }
-        catch (UploadIncompleteException ex)
-        {
-            logger.LogWarning(ex, "Discarded incomplete upload");
-            return UploadOutcome.Failed("That upload didn't arrive intact. Please pick the file again.");
-        }
-        catch (ArgumentException)
-        {
-            return UploadOutcome.Failed("That upload is no longer valid.");
-        }
-        catch (InvalidOperationException)
-        {
-            return UploadOutcome.Failed("Upload session not found.");
-        }
+        return bucket is null || !bucket.IsOpen ? BoxClosed() : UploadResults.Describe(finalizer.Find(uploadId));
     }
 
     // Cancel an in-progress upload: discard its parts. Refused once the assembly has started, because
@@ -287,7 +225,7 @@ public class UploadController(
         {
             if (finalizer.IsRunning(uploadId))
             {
-                return Conflict(new { error = "That upload is already being finished." });
+                return Conflict(new { error = "This upload is already being saved." });
             }
 
             chunked.Abort(uploadId);
@@ -380,19 +318,5 @@ public class UploadController(
         // An expired box is link-off: every public endpoint here treats it as gone. The owner still
         // sees it on their dashboard (and can restore it) until the grace window deletes it.
         return bucket is null || Retention.IsExpired(bucket.ExpiresAt, DateTime.UtcNow) ? null : bucket;
-    }
-
-    /// <summary>The upload cap a drop-off into this box must respect - the box owner's limit (0 when the
-    /// owner is an admin, or no cap is set).</summary>
-    private async Task<long> MaxUploadBytesAsync(Bucket bucket)
-    {
-        await using var db = await dbFactory.CreateDbContextAsync();
-        var owner = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == bucket.OwnerId);
-        if (owner?.Role == UserRole.Admin)
-        {
-            return 0;
-        }
-
-        return (await db.GetSettingsAsync<PlatformSettings>()).MaxUploadBytes;
     }
 }

@@ -316,7 +316,7 @@ public class MediaProcessingWorker(
         item.WebFileName = item.WebCodec = item.HqFileName = item.HqCodecs = null;
         item.HlsCodecs = item.HlsHqCodecs = item.HlsWebStem = null;
 
-        // "Repackage only": never re-encode the picture. An already-progressive mp4 with sound a browser plays
+        // "Keep as uploaded": never re-encode the picture. An already-progressive mp4 with sound a browser plays
         // is served as-is; anything else is stream-copied into a faststart mp4, with the audio converted to
         // AAC where it needs it (camera PCM, AC-3). If even that fails, serve the raw original.
         if (item.Profile == ConversionProfile.AsUploaded)

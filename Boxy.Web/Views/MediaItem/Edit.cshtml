@@ -1,0 +1,411 @@
+@model MediaItem
+@{
+    var isShare = Model.BucketId is null;
+    ViewData["Title"] = Model.Title;
+    if (!isShare)
+    {
+        ViewData["Tab"] = "boxes";
+    }
+
+    var ownerUsername = ViewBag.OwnerUsername as string;
+    var ownerIsAdmin = ViewBag.OwnerIsAdmin as bool? ?? false;
+    var linkPrefix = !ownerIsAdmin && !string.IsNullOrEmpty(ownerUsername) ? $"s/{ownerUsername}/" : "s/";
+    var shareUrl = (ViewBag.BaseUrl as string ?? "") + ShareUrls.Path(Model, ownerUsername, ownerIsAdmin);
+    var expired = Retention.IsExpired(Model.ExpiresAt, DateTime.UtcNow);
+
+    var replaceUploader = new UploaderVm
+    {
+        Action = $"/dashboard/media/{Model.Id}/replace",
+        ChunkUrl = "/dashboard/upload/chunk",
+        CompleteUrl = $"/dashboard/media/{Model.Id}/replace/complete",
+        Reload = true,
+        InputName = "file",
+        Title = "Drop the new file here",
+        ButtonText = "Replace",
+        CssClass = "dropzone--small",
+        MaxBytes = ViewBag.MaxUploadBytes as long? ?? 0L
+    };
+
+    var tags = new List<(string, string)>();
+    if (Model.Status != MediaStatus.Ready)
+    {
+        var (css, text) = MediaKinds.StatusTag(Model.Status);
+        tags.Add((text, css));
+    }
+
+    if (isShare && !Model.Published)
+    {
+        tags.Add(("Draft", ""));
+    }
+
+    var header = new PageHeader
+    {
+        Title = isShare ? Model.Title : Model.OriginalFileName,
+        Back = true,
+        BackHref = isShare ? null : $"/dashboard/buckets/{Model.BucketId}",
+        BackLabel = isShare ? null : "Back to the box",
+        Tags = tags
+    };
+}
+<partial name="_PageHeader" model="header"/>
+
+<div class="split split--even">
+    <section class="split__main">
+        @if (Model.PosterFileName is not null)
+        {
+            <img src="/poster/@Model.Slug?v=@Model.PosterVersion()" class="thumb-16x9" alt=""/>
+        }
+        else
+        {
+            <div class="thumb-16x9 thumb-empty">
+                <i class="bi @MediaKinds.IconClass(Model.Kind)" aria-hidden="true"></i>
+                @Model.Extension.TrimStart('.').ToUpperInvariant()
+            </div>
+        }
+
+        @if (isShare)
+        {
+            <form method="post" action="/dashboard/media/@Model.Id" enctype="multipart/form-data" class="mt-4">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label class="form-label" for="title">Title</label>
+                    <input type="text" name="title" id="title" class="form-control" value="@Model.Title" required/>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="description">Description</label>
+                    <textarea name="description" id="description" class="form-control" rows="3">@Model.Description</textarea>
+                    <div class="form-text">Shown under the file. Markdown works.</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="slug">Link</label>
+                    <div class="input-group">
+                        <span class="input-group-text text-secondary">@linkPrefix</span>
+                        <input type="text" name="slug" id="slug" class="form-control" value="@Model.CustomSlug"
+                               placeholder="@Model.Slug" maxlength="64" pattern="[A-Za-z0-9._-]{1,64}" autocomplete="off"
+                               spellcheck="false" title="Letters, numbers, dots, hyphens and underscores"/>
+                    </div>
+                    <div class="form-text">Empty keeps the automatic one.</div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label" for="thumbnail">Thumbnail</label>
+                    <input type="file" name="thumbnail" id="thumbnail" accept="image/*" class="form-control"/>
+                    <div class="form-text">Also the picture chat apps show with the link. Empty keeps the current one.</div>
+                </div>
+
+                <h2 class="mb-3">Access</h2>
+                <div class="form-check form-switch mb-2">
+                    <input type="checkbox" name="published" value="true" class="form-check-input" id="pub" role="switch"
+                           checked="@Model.Published"/>
+                    <label class="form-check-label" for="pub">Anyone with the link can open it</label>
+                </div>
+                <div class="form-check form-switch mb-3">
+                    <input type="checkbox" name="allowDownload" value="true" class="form-check-input" id="dl" role="switch"
+                           checked="@Model.AllowDownload"/>
+                    <label class="form-check-label" for="dl">Visitors can download the original</label>
+                    @if (Model.Kind == MediaKind.File)
+                    {
+                        <div class="form-text">This file has no preview, so it can always be downloaded.</div>
+                    }
+                </div>
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6">
+                        <label class="form-label" for="sharePassword">Password</label>
+                        <input type="password" name="sharePassword" id="sharePassword" class="form-control" autocomplete="new-password"
+                               placeholder="@(Model.SharePasswordHash is null ? "None" : "Unchanged")"/>
+                        @if (Model.SharePasswordHash is not null)
+                        {
+                            <div class="form-check mt-2">
+                                <input type="checkbox" name="removePassword" value="true" class="form-check-input" id="rmpw"/>
+                                <label class="form-check-label" for="rmpw">Remove the password</label>
+                            </div>
+                        }
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label" for="maxDownloads">Download limit</label>
+                        <input type="number" name="maxDownloads" id="maxDownloads" class="form-control" min="0"
+                               value="@Model.MaxDownloads" placeholder="Unlimited"/>
+                        @if (Model.MaxDownloads is int md)
+                        {
+                            <div class="form-text">@Model.DownloadCount of @md used.</div>
+                        }
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Save changes</button>
+            </form>
+        }
+        else
+        {
+            <p class="text-secondary mt-3">Dropped into your box. Only you can get to it, unless the box lets visitors see everyone's files.</p>
+        }
+    </section>
+
+    <div class="split__link">
+        @if (isShare)
+        {
+            <a href="@shareUrl" target="_blank" class="link-field mb-2">@shareUrl</a>
+            <div class="d-flex gap-2 mb-3">
+                <button type="button" class="btn btn-primary flex-grow-1" data-copy="@shareUrl">Copy link</button>
+                <a href="/dashboard/media/@Model.Id/views" class="btn btn-light">@Model.Views view@(Model.Views == 1 ? "" : "s")</a>
+                <a href="/dashboard/media/@Model.Id/download" class="btn btn-light" title="Download original" aria-label="Download original"><i class="bi bi-download"></i></a>
+            </div>
+            @if (Model.ExpiresAt is not null)
+            {
+                <form method="post" action="/dashboard/media/@Model.Id/keep" class="d-flex align-items-center gap-2 mb-3">
+                    @Html.AntiForgeryToken()
+                    <partial name="_ExpiryBadge" model="Model.ExpiresAt"/>
+                    <button type="submit" class="btn btn-sm btn-light">@(expired ? "Restore" : "Keep longer")</button>
+                </form>
+            }
+            @if ((ViewBag.EmailEnabled as bool? ?? false) && Model.Published && Model.Status == MediaStatus.Ready && !expired)
+            {
+                <details class="fold">
+                    <summary class="justify-content-between">Email the link</summary>
+                    <form method="post" action="/dashboard/media/@Model.Id/email" class="fold__body">
+                        @Html.AntiForgeryToken()
+                        <input type="text" name="recipients" class="form-control mb-2" aria-label="Email addresses"
+                               placeholder="friend@example.com, another@example.com" autocomplete="off" required/>
+                        <textarea name="message" class="form-control mb-2" rows="2" maxlength="500" aria-label="Message"
+                                  placeholder="Message (optional)"></textarea>
+                        <button type="submit" class="btn btn-sm btn-light">Send link</button>
+                        <span class="form-text ms-2">Up to 10 addresses.</span>
+                    </form>
+                </details>
+            }
+        }
+        else
+        {
+            <a href="/dashboard/media/@Model.Id/download" class="btn btn-primary w-100 mb-3">Download</a>
+        }
+
+    </div>
+
+    <aside>
+        <details class="fold" open>
+            <summary class="justify-content-between">File</summary>
+            <div class="fold__body">
+            @* Gate on Kind (known from the extension at upload), NOT MediaKinds.Of, which needs a probe
+               result: VideoCodec isn't persisted until the conversion finishes, so Of() would report this
+               as a plain File for the whole encode - exactly when the bar needs to be on the page. *@
+            @if (Model.Kind == MediaKind.Video)
+            {
+                @* Live conversion progress, driven by conversion-progress.js off the status poll. Hidden
+                   until the poll reports an active conversion, so a settled item shows nothing. *@
+                @* Deliberately NOT data-slug/data-status: upload.js polls any [data-status=processing][data-slug]
+                   and reloads it, which would double-poll and bypass this poller's unsaved-edits guard. *@
+                <div class="conv-progress mb-3" data-conv-slug="@Model.Slug" data-conv-status="@MediaKinds.StatusKey(Model.Status)" hidden>
+                    <div class="d-flex justify-content-between small text-secondary mb-1">
+                        <span class="conv-progress-label">Processing…</span>
+                        <span class="conv-progress-pct"></span>
+                    </div>
+                    <div class="progress">
+                        <div class="conv-progress-bar progress-bar" role="progressbar" style="width:0"></div>
+                    </div>
+                </div>
+                <div class="conv-done small text-secondary mb-3" hidden>
+                    Conversion finished. <button type="button" class="conv-refresh btn btn-link btn-sm p-0 align-baseline">Refresh</button> to see the result.
+                </div>
+            }
+
+            <dl class="facts mb-3">
+                <dt>Original</dt>
+                <dd class="text-break">@Model.OriginalFileName</dd>
+                <dt>Size</dt>
+                <dd>@Format.Bytes(Model.SizeBytes)</dd>
+                <dt>Uploaded</dt>
+                <dd>
+                    <partial name="_TimeAgo" model="Model.CreatedDate"/>
+                </dd>
+                @if (Model.Width is not null)
+                {
+                    <dt>Resolution</dt>
+                    <dd>@Model.Width×@Model.Height</dd>
+                }
+                @if (MediaKinds.Of(Model) == MediaKind.Video)
+                {
+                    // Whether the picture was actually re-encoded is the question people have, and a web file
+                    // existing doesn't answer it: a .mov repackaged into an .mp4 is one too.
+                    var playsAs = Model.WebEncoder switch
+                    {
+                        "gpu" or "cpu" => $"{Model.WebCodec}, re-encoded",
+                        "copied" => $"{Model.WebCodec}, repackaged without re-encoding",
+                        "uploaded" => $"{Model.WebCodec}, your own conversion",
+                        null when Model.WebFileName is null && Model.WebCodec is not null => $"{Model.WebCodec}, exactly as uploaded",
+                        _ => Model.WebCodec ?? "not processed yet"
+                    };
+                    <dt>Format</dt>
+                    <dd>@Model.VideoCodec@(Model.AudioCodec is not null ? " / " + Model.AudioCodec : "")</dd>
+                    <dt>Plays as</dt>
+                    <dd>
+                        @playsAs
+                        @if (Model.HqCodecs is not null)
+                        {
+                            <text>, with H.265 offered first where it plays</text>
+                        }
+                    </dd>
+                }
+                else
+                {
+                    <dt>Type</dt>
+                    <dd class="text-break">@Model.ContentType</dd>
+                }
+                @if (Model.ErrorMessage is not null)
+                {
+                    <dt>Error</dt>
+                    <dd class="text-break text-danger">@Model.ErrorMessage</dd>
+                }
+            </dl>
+
+            @if (MediaKinds.Of(Model) == MediaKind.Video && Model.WebCodec is not null)
+            {
+                @* Progressive disclosure: the friendly facts above are for everyone; the numbers a power user
+                   wants - each rendition's size, and the settings that produced them - sit one click down so
+                   the card stays calm. The worker fills these in on the last conversion; an item converted
+                   before this existed shows what it can and records the rest on its next run. *@
+                var srcDims = Format.Dimensions(Model.Width, Model.Height);
+                var webDims = Format.Dimensions(Model.WebWidth ?? Model.Width, Model.WebHeight ?? Model.Height);
+                var pct = Model.WebSizeBytes is { } wsb && Model.SizeBytes > 0
+                    ? $" ({100.0 * wsb / Model.SizeBytes:0}% of original)"
+                    : "";
+                var encoder = Model.WebEncoder switch
+                {
+                    "gpu" => "GPU (h264_vaapi)",
+                    "cpu" => "CPU (libx264)",
+                    "copied" => "video stream-copied, no re-encode",
+                    "reused" => "reused an earlier rendition",
+                    "uploaded" => "your own upload, used as-is",
+                    _ => "served exactly as uploaded"
+                };
+                // A legacy item (converted before provenance was recorded) has a web file but no encoder
+                // note; don't claim it was served as-is. Show the note only when we actually know.
+                var showEncoded = Model.WebEncoder is not null || Model.WebFileName is null;
+                var qp = Model.WebEncoder == "gpu" ? "QP" : "CRF";
+                <details class="mb-3">
+                    <summary class="small text-secondary">Technical details</summary>
+                    <dl class="facts mt-2 mb-0">
+                        <dt>Original</dt>
+                        <dd>@Format.Bytes(Model.SizeBytes)@(Model.VideoCodec is not null ? ", " + Model.VideoCodec : "")@(srcDims.Length > 0 ? ", " + srcDims : "")@(Model.SourceIsHdr ? ", HDR" : "")</dd>
+                        <dt>Web (@Model.WebCodec)</dt>
+                        <dd>@(webDims.Length > 0 ? webDims + ", " : "")@(Model.WebSizeBytes is { } wb ? Format.Bytes(wb) : "size not recorded")@pct</dd>
+                        @if (Model.HqCodecs is not null)
+                        {
+                            <dt>Also offered (H.265)</dt>
+                            <dd>@(srcDims.Length > 0 ? srcDims + ", " : "")@(Model.HqSizeBytes is { } hb ? Format.Bytes(hb) : "size not recorded"), taken first where it decodes</dd>
+                        }
+                        @if (showEncoded)
+                        {
+                            <dt>Encoded</dt>
+                            <dd>@encoder@(Model.EncodeCrf is not null ? $", {qp} {Model.EncodeCrf}" : "")@(Model.EncodePreset is not null ? ", preset " + Model.EncodePreset : "")@(Model.EncodeToneMapped ? ", HDR tone-mapped to SDR" : "")</dd>
+                        }
+                        @if (Model.EncodeMs is > 0)
+                        {
+                            <dt>Took</dt>
+                            <dd>@Format.Duration(Model.EncodeMs.Value / 1000.0)@(Model.DurationSeconds is > 0 ? $", {Model.DurationSeconds.Value / (Model.EncodeMs.Value / 1000.0):0.0}× realtime" : "")</dd>
+                        }
+                    </dl>
+                </details>
+            }
+
+            @* Uploading the same file again with a different setting would do nothing at all - ingestion
+               dedups identical bytes and hands back the item that already exists - so without this the
+               conversion picker would be a one-shot choice with no way back. *@
+            @if (MediaKinds.Of(Model) == MediaKind.Video)
+            {
+                <form method="post" action="/dashboard/media/@Model.Id/convert" class="mb-3">
+                    @Html.AntiForgeryToken()
+                    <label class="form-label small mb-1" for="convert">Convert again</label>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <select name="profile" id="convert" class="form-select form-select-sm" style="max-width: 20rem;">
+                            @if (!ConversionProfiles.Choices.Contains(Model.Profile))
+                            {
+                                <option value="" selected disabled>@ConversionProfiles.Label(Model.Profile)</option>
+                            }
+                            @foreach (var p in ConversionProfiles.Choices)
+                            {
+                                <option value="@p" selected="@(p == Model.Profile)">@ConversionProfiles.Label(p)</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-light">Convert</button>
+                    </div>
+                    <partial name="_ConversionHelp" model='new ConversionHelpVm { SelectId = "convert", Selected = Model.Profile }'/>
+                    <div class="form-text">Re-runs from the original, which is always kept. The share keeps playing
+                        what it has until the new version is ready.
+                    </div>
+                </form>
+
+                @* For when converting here would take ages (or already failed): encode at home, hand it in. *@
+                if (Model.Status != MediaStatus.Processing && Model.Status != MediaStatus.Uploaded)
+                {
+                    <details class="mb-3">
+                        <summary class="small text-secondary">Upload your own conversion</summary>
+                        <p class="small text-secondary mt-2 mb-0">This never changes the video itself, only the copies
+                            browsers play. Encoded this same video on a faster machine? Hand it in here and it's used
+                            as-is; nothing is re-encoded. A different video goes through Replace file below instead.</p>
+                        <form method="post" action="/dashboard/media/@Model.Id/webversion" enctype="multipart/form-data"
+                              class="mt-2">
+                            @Html.AntiForgeryToken()
+                            <label class="form-label small mb-1">Web version (H.264)</label>
+                            <input type="file" name="file" accept=".mp4,.m4v,.mov,.mkv,video/*"
+                                   class="form-control form-control-sm mb-2" required/>
+                            <button type="submit" class="btn btn-sm btn-light">Upload web version</button>
+                            <div class="form-text">@(ConversionProfiles.Transcodes(Model.Profile)
+                                                      ? "Converted it yourself on a faster machine? Upload it here and it replaces the web copy without any server conversion."
+                                                      : "This video isn't re-encoded. Add your own H.264 and browsers that can't play the original get it instead; the original stays offered first, and nothing is re-encoded here.")
+                                H.264 with AAC audio, and it must be the same video. The original stays untouched.
+                            </div>
+                        </form>
+                        @if (ConversionProfiles.WantsHq(Model.Profile))
+                        {
+                            <form method="post" action="/dashboard/media/@Model.Id/hqversion" enctype="multipart/form-data"
+                                  class="mt-3">
+                                @Html.AntiForgeryToken()
+                                <label class="form-label small mb-1">Better version (H.265)</label>
+                                <input type="file" name="file" accept=".mp4,.m4v,.mov,.mkv,video/*"
+                                       class="form-control form-control-sm mb-2" required/>
+                                <button type="submit" class="btn btn-sm btn-light">Upload H.265 version</button>
+                                <div class="form-text">@(Model.HqCodecs is null
+                                                          ? "Nothing is offered ahead of the H.264 copy yet. Add your own H.265 version and devices that support it will use that."
+                                                          : "Replaces the H.265 file capable devices take ahead of the H.264 copy.")
+                                    H.265 4:2:0 (8- or 10-bit) with AAC audio, same video.
+                                </div>
+                            </form>
+                        }
+                    </details>
+                }
+            }
+            </div>
+        </details>
+
+        @if (isShare)
+        {
+            <details class="fold">
+                <summary class="justify-content-between">Replace the file</summary>
+                <div class="fold__body">
+                    <p class="text-secondary">The link, title and views stay. Only the file changes.</p>
+                    <partial name="_Uploader" model="replaceUploader"/>
+                </div>
+            </details>
+        }
+
+        <div class="fold pt-3">
+            <form method="post" action="/dashboard/media/@Model.Id/delete"
+                  data-confirm="@(isShare ? "The link stops working and the file is gone for good." : "The file is gone for good.")"
+                  data-confirm-title="Delete “@Model.Title”?" data-confirm-label="Delete">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-outline-danger">@(isShare ? "Delete share" : "Delete file")</button>
+            </form>
+        </div>
+    </aside>
+</div>
+
+@section Scripts
+{
+    @if (isShare)
+    {
+        <script src="/js/upload.js" asp-append-version="true"></script>
+    }
+}
+
+@if (Model.Kind == MediaKind.Video)
+{
+    <script src="/js/conversion-progress.js" asp-append-version="true"></script>
+}

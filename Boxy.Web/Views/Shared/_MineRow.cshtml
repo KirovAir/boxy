@@ -1,50 +1,14 @@
 @model MineRowVm
-@{
-    var m = Model.Item;
-    var kind = MediaKinds.FacetOf(m.Extension);
-    var lightbox = MediaKinds.LightboxKind(m);
-    var status = m.Status switch
-    {
-        MediaStatus.Ready => "ready",
-        MediaStatus.Failed => "failed",
-        _ => "processing"
-    };
-}
-@* The uploader's own file row. Same visual language as the dashboard's _DropFileRow (poster -> type icon
-   fallback, kind/size/resolution/duration meta), but with the anonymous uploader's delete action. *@
-<li class="list-group-item drop-row d-flex align-items-center gap-3 mine-item" data-slug="@m.Slug"
-    data-status="@status" data-kind="@lightbox">
-    @if (m.PosterFileName is not null)
-    {
-        <img src="/poster/@m.Slug?v=@m.PosterVersion()" class="film-thumb" alt="" width="80" height="48"
-             style="object-fit:cover;" loading="lazy"/>
-    }
-    else
-    {
-        <partial name="_FileIcon" model="(kind, m.Extension)"/>
-    }
-    <span class="flex-grow-1 text-truncate">
-        <span class="d-block text-truncate">@m.Title</span>
-        <span class="small text-secondary mono d-block text-truncate">
-            @m.Kind.ToString().ToUpperInvariant()
-            <text>· @Format.Bytes(m.SizeBytes)</text>
-            @if (Format.Dimensions(m.Width, m.Height) is { Length: > 0 } dim)
-            {
-                <text>· @dim</text>
-            }
-            @if ((m.Kind == MediaKind.Video || m.Kind == MediaKind.Audio)
-                 && Format.Duration(m.DurationSeconds) is { Length: > 0 } dur)
-            {
-                <text>· @dur</text>
-            }
-            @if (m.Status != MediaStatus.Ready)
-            {
-                var st = MediaKinds.StatusStamp(m.Status);
-                <span class="stamp @st.Cls ms-1">@st.Text</span>
-            }
-        </span>
-    </span>
+@{ var m = Model.Item; }
+@* The visitor's own file. upload.js also fetches this row on its own, as each upload finishes. *@
+<li class="list-group-item file-row mine-item" data-slug="@m.Slug" data-status="@MediaKinds.StatusKey(m.Status)"
+    data-kind="@MediaKinds.LightboxKind(m)">
+    <partial name="_FileThumb" model="m"/>
+    <div class="file-row__main">
+        <div class="file-row__name text-truncate">@m.Title</div>
+        <div class="file-row__facts"><partial name="_FileFacts" model="m"/></div>
+    </div>
     <form method="post" class="del-mine" action="/u/@Model.BucketSlug/delete/@m.Slug">
-        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+        <button type="submit" class="icon-btn" title="@T["Delete"]" aria-label="@T["Delete {0}", m.Title ?? ""]"><i class="bi bi-trash3"></i></button>
     </form>
 </li>

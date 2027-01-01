@@ -18,8 +18,10 @@ public class UploaderVm
     public bool Multiple { get; init; }
     public string InputName { get; init; } = "files";
     public string Title { get; init; } = "Drop files here";
-    public string Hint { get; init; } = "or click to browse. Any size";
     public string ButtonText { get; init; } = "Upload";
+
+    /// <summary>A dropzone size modifier: dropzone--tall or dropzone--small. Empty is the regular slab.</summary>
+    public string CssClass { get; init; } = "";
 
     /// <summary>Offer the video conversion choice (new share uploads only). A replace keeps the item's
     /// existing profile, and the public drop-off form takes the box's default instead of asking.</summary>

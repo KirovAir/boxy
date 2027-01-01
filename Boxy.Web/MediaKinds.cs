@@ -156,15 +156,25 @@ public static class MediaKinds
         };
     }
 
-    /// <summary>The rubber-stamp class and label for a processing state, so every file list draws
-    /// the same "Ready / Processing / Failed" stamp.</summary>
-    public static (string Cls, string Text) StatusStamp(MediaStatus status)
+    /// <summary>The tag class and label for a processing state.</summary>
+    public static (string Css, string Text) StatusTag(MediaStatus status)
     {
         return status switch
         {
-            MediaStatus.Ready => ("stamp--ready", "Ready"),
-            MediaStatus.Failed => ("stamp--failed", "Failed"),
-            _ => ("stamp--proc", "Processing")
+            MediaStatus.Ready => ("tag--good", "Ready"),
+            MediaStatus.Failed => ("tag--bad", "Failed"),
+            _ => ("tag--busy", "Processing")
+        };
+    }
+
+    /// <summary>The <c>data-status</c> value upload.js polls on: everything not terminal is "processing".</summary>
+    public static string StatusKey(MediaStatus status)
+    {
+        return status switch
+        {
+            MediaStatus.Ready => "ready",
+            MediaStatus.Failed => "failed",
+            _ => "processing"
         };
     }
 }
