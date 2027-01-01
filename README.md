@@ -11,11 +11,11 @@
 
 # Boxy
 
+**A free, self-hosted alternative to Vimeo and WeTransfer.** With a cat. 🐱
+
 Boxy shares video and files from your own server. Upload something, get a link, and whoever opens it can watch it in the browser or download the original. It also works the other way: send someone a box link and their files land with you. They don't need an account.
 
 Ever asked friends for the good photos from a trip and got sad, compressed thumbnails out of the group chat instead? Hand them a Boxy link and you get the originals.
-
-It's a free, self-hosted alternative to Vimeo and WeTransfer, with a cat. 🐱
 
 ## Screenshots
 
