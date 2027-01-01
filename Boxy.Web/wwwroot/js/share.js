@@ -31,10 +31,16 @@
         if (media.currentTime > 0) everPlayed = true;
     });
 
+    // What the viewer asked for. The element can't be asked after a failure: Safari has already put itself
+    // on pause by then, without a pause event.
+    var wantsPlay = false;
+    media.addEventListener('play', function () { wantsPlay = true; });
+    media.addEventListener('pause', function () { wantsPlay = false; });
+
     // Reload whatever the element is pointing at, keeping the viewer's place.
     function reload() {
         var at = media.currentTime;
-        var resume = !media.paused && !media.ended;
+        var resume = wantsPlay && !media.ended;
         var scrubbed = false;
         function noteScrub() { scrubbed = true; }
         media.load();
